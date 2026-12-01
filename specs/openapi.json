@@ -10391,6 +10391,61 @@
         ]
       }
     },
+    "/withdraw/kyc/attested/documents": {
+      "post": {
+        "operationId": "withdraw_UploadKycAttestedDocuments",
+        "summary": "Upload ID Images For Attested KYC",
+        "tags": [
+          "withdraw"
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Withdraw_UploadKycAttestedDocuments_Response_200"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "idFront": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Front of the government-issued photo ID"
+                  },
+                  "idBack": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Back of the ID, where it has one"
+                  },
+                  "selfie": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "The selfie or video still matched against the ID photo"
+                  }
+                },
+                "required": [
+                  "idFront"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userId": []
+          }
+        ]
+      }
+    },
     "/withdraw/kyc/validate": {
       "post": {
         "operationId": "withdraw_ValidateKyc",
@@ -19548,6 +19603,9 @@
             "type": "string",
             "format": "date-time"
           },
+          "name": {
+            "type": "string"
+          },
           "recipient": {
             "type": "string"
           }
@@ -21953,6 +22011,11 @@
             "items": {
               "$ref": "#/components/schemas/RainLivenessInquiry"
             }
+          },
+          "rewardsRateBps": {
+            "type": "number",
+            "format": "double",
+            "description": "Overrides the global CoinflowSpendRewardsRateBps for this merchant."
           }
         },
         "title": "RainCompanyCardsSettings"
@@ -24655,6 +24718,10 @@
           },
           "attestedKycSsnNotRequired": {
             "type": "boolean"
+          },
+          "attestedKycEvidenceRequired": {
+            "type": "boolean",
+            "description": "Attested KYC registrations must carry overallResult and kycEvidence, and\nthe end user's ID front must already be uploaded."
           },
           "allowAccountSharing": {
             "type": "boolean"
@@ -27772,6 +27839,9 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "name": {
+            "type": "string"
           },
           "recipient": {
             "type": "string"
@@ -48955,6 +49025,9 @@
             "type": "string",
             "format": "date-time"
           },
+          "name": {
+            "type": "string"
+          },
           "recipient": {
             "type": "string"
           }
@@ -49643,6 +49716,10 @@
           },
           "attestedKycSsnNotRequired": {
             "type": "boolean"
+          },
+          "attestedKycEvidenceRequired": {
+            "type": "boolean",
+            "description": "Attested KYC registrations must carry overallResult and kycEvidence, and\nthe end user's ID front must already be uploaded."
           },
           "allowAccountSharing": {
             "type": "boolean"
@@ -53710,6 +53787,20 @@
         ],
         "title": "Withdraw_CreateKyc_Response_200"
       },
+      "AttestedKycResult": {
+        "type": "string",
+        "enum": [
+          "pass",
+          "fail"
+        ],
+        "title": "AttestedKycResult"
+      },
+      "AttestedKycEvidence": {
+        "type": "object",
+        "properties": {},
+        "description": "Any JSON object; stored exactly as sent.",
+        "title": "AttestedKycEvidence"
+      },
       "AttestedKycRequest": {
         "type": "object",
         "properties": {
@@ -53755,6 +53846,12 @@
             "type": "string",
             "pattern": "^\\d+$",
             "description": "Digits only. US: last 4 digits of the SSN. BR: full CPF (11 digits) or\nCNPJ (14 digits), used as the PIX tax ID."
+          },
+          "overallResult": {
+            "$ref": "#/components/schemas/AttestedKycResult"
+          },
+          "kycEvidence": {
+            "$ref": "#/components/schemas/AttestedKycEvidence"
           }
         },
         "required": [
@@ -53989,6 +54086,30 @@
           "url"
         ],
         "title": "Withdraw_StartPaypalLogin_Response_200"
+      },
+      "AttestedKycDocumentKind": {
+        "type": "string",
+        "enum": [
+          "id_front",
+          "id_back",
+          "selfie"
+        ],
+        "title": "AttestedKycDocumentKind"
+      },
+      "Withdraw_UploadKycAttestedDocuments_Response_200": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttestedKycDocumentKind"
+            }
+          }
+        },
+        "required": [
+          "documents"
+        ],
+        "title": "Withdraw_UploadKycAttestedDocuments_Response_200"
       },
       "ValidateKycBody": {
         "type": "object",
