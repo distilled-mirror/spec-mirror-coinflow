@@ -3712,10 +3712,10 @@
         ],
         "parameters": [
           {
-            "name": "parentId",
+            "name": "onboardingToken",
             "in": "query",
-            "description": "- The parent merchant ID (can be merchantId or _id)",
-            "required": true,
+            "description": "- The submerchant onboarding token minted by the parent marketplace. The parent merchant is taken from this token. Required.",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -6078,6 +6078,15 @@
             "name": "search",
             "in": "query",
             "description": "Search term to filter results",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "merchantId",
+            "in": "query",
+            "description": "Comma separated merchant ids",
             "required": false,
             "schema": {
               "type": "string"
@@ -19045,6 +19054,14 @@
           "type": {
             "$ref": "#/components/schemas/CustomerPayPalAccountType"
           },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
           "vaulted": {
             "type": "boolean",
             "description": "Derived, not persisted: true when the account holds a PayPal vault token\nand the merchant has vaulting enabled — the frontend's signal to use the\none-click vaulted checkout."
@@ -19955,6 +19972,7 @@
           "PIX Expiration",
           "Payment Authorized",
           "Payment Expiration",
+          "Payment Reversed",
           "Settled",
           "Wire Initiated",
           "USDC Payment Received",
@@ -21421,7 +21439,8 @@
         "enum": [
           "glide",
           "relay",
-          "flashnet"
+          "flashnet",
+          "solana_direct"
         ],
         "description": "Crypto pay-in providers, ordered by the merchant in edit settings (mirrors\n`CryptoPayoutProvider`). The first provider in the ordered list that supports a\nchosen chain/token services the payment.",
         "title": "CryptoPayinProvider"
@@ -21479,6 +21498,9 @@
             "type": "boolean"
           },
           "inlineCheckout": {
+            "type": "boolean"
+          },
+          "directSolanaUsdcEnabled": {
             "type": "boolean"
           },
           "maxActivePassiveAddresses": {
@@ -23861,6 +23883,51 @@
         ],
         "title": "MpcMigrationTransfer"
       },
+      "EditorType": {
+        "type": "string",
+        "enum": [
+          "Coinflow",
+          "Merchant",
+          "System",
+          "Isv"
+        ],
+        "title": "EditorType"
+      },
+      "MerchantEditor": {
+        "type": "object",
+        "properties": {
+          "editor": {
+            "type": "string"
+          },
+          "editorType": {
+            "$ref": "#/components/schemas/EditorType"
+          },
+          "parentMerchantId": {
+            "type": "string",
+            "description": "`merchantId` of the ISV whose credentials made the change, for an ISV\nwrite or an embed session. May be a grandparent of the merchant changed."
+          },
+          "apiKeyId": {
+            "type": "string",
+            "description": "`publicUuid` of the API key the change was made with."
+          },
+          "impersonated": {
+            "type": "boolean",
+            "description": "A Coinflow admin acting through merchant impersonation."
+          },
+          "ipAddress": {
+            "type": "string"
+          },
+          "userAgent": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "editor",
+          "editorType",
+          "ipAddress"
+        ],
+        "title": "MerchantEditor"
+      },
       "MpcMigration": {
         "type": "object",
         "properties": {
@@ -23891,6 +23958,13 @@
           },
           "reason": {
             "type": "string"
+          },
+          "grantAccessTo": {
+            "type": "string",
+            "description": "Email of the dashboard user given signer access to the new Turnkey wallet"
+          },
+          "startedBy": {
+            "$ref": "#/components/schemas/MerchantEditor"
           }
         },
         "required": [
@@ -24615,6 +24689,17 @@
           "minTransactionAmount": {
             "$ref": "#/components/schemas/Cents"
           },
+          "sandboxPurchaseLimit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Cents"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sandbox-only per-purchase cap; when unset, the SandboxPurchaseLimitCents platform config applies."
+          },
           "refundBalanceLimit": {
             "$ref": "#/components/schemas/Cents"
           },
@@ -25171,12 +25256,12 @@
               "type": "string"
             }
           },
-          "genus": {
-            "$ref": "#/components/schemas/MobileGenus"
-          },
           "deletedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "genus": {
+            "$ref": "#/components/schemas/MobileGenus"
           },
           "hasAddress": {
             "type": "boolean"
@@ -27107,7 +27192,8 @@
           "FraudReports",
           "StatementLineItems",
           "Chargebacks",
-          "AccruingInvoices"
+          "AccruingInvoices",
+          "Withdraws"
         ],
         "title": "ExportType"
       },
@@ -27204,6 +27290,19 @@
           "invoiceId": {
             "type": "string",
             "description": "A single accruing invoice, for a CSV of just that invoice's line items."
+          },
+          "speed": {
+            "type": "string"
+          },
+          "withdrawType": {
+            "type": "string"
+          },
+          "bankSettlementsOnly": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "description": "Withdraw payout provider; admin exports only."
           }
         },
         "title": "ExportFilters"
@@ -27238,51 +27337,6 @@
           }
         ],
         "title": "IExportMerchant"
-      },
-      "EditorType": {
-        "type": "string",
-        "enum": [
-          "Coinflow",
-          "Merchant",
-          "System",
-          "Isv"
-        ],
-        "title": "EditorType"
-      },
-      "MerchantEditor": {
-        "type": "object",
-        "properties": {
-          "editor": {
-            "type": "string"
-          },
-          "editorType": {
-            "$ref": "#/components/schemas/EditorType"
-          },
-          "parentMerchantId": {
-            "type": "string",
-            "description": "`merchantId` of the ISV whose credentials made the change, for an ISV\nwrite or an embed session. May be a grandparent of the merchant changed."
-          },
-          "apiKeyId": {
-            "type": "string",
-            "description": "`publicUuid` of the API key the change was made with."
-          },
-          "impersonated": {
-            "type": "boolean",
-            "description": "A Coinflow admin acting through merchant impersonation."
-          },
-          "ipAddress": {
-            "type": "string"
-          },
-          "userAgent": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "editor",
-          "editorType",
-          "ipAddress"
-        ],
-        "title": "MerchantEditor"
       },
       "ExportStatus": {
         "type": "string",
@@ -31035,6 +31089,19 @@
       "IPaymentCryptoInfo": {
         "type": "object",
         "properties": {
+          "lastValidBlockHeight": {
+            "type": "number",
+            "format": "double",
+            "description": "Last block height at which `blockhash` can still land."
+          },
+          "blockhash": {
+            "type": "string",
+            "description": "Blockhash a built-but-unsubmitted transaction was pinned to."
+          },
+          "destinationWallet": {
+            "type": "string",
+            "description": "The merchant wallet a non-custodial transfer paid straight into."
+          },
           "flexibleAmount": {
             "type": "boolean",
             "description": "Lightning flexible-amount payment: checkout omitted a subtotal, so a\nzero-amount invoice was issued and `totals` start at 0. The settlement\nwebhook backfills the real amount (from `amountOutUsd`) and fees."
@@ -31610,9 +31677,41 @@
         ],
         "title": "KytAlertStatus"
       },
+      "PaymentRefundFailure_string_": {
+        "type": "object",
+        "properties": {
+          "refundId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "refundId",
+          "reason",
+          "failedAt"
+        ],
+        "title": "PaymentRefundFailure_string_"
+      },
       "IPaymentRefundInfo": {
         "type": "object",
         "properties": {
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRefundFailure_string_"
+            },
+            "description": "Refunds whose amount was rolled back off this payment."
+          },
+          "statusBeforeRefunds": {
+            "type": "string",
+            "description": "The rail status before the first refund, restored once rolled-back\nrefunds take the refunded amount back to zero. Absent when refundInfo\npredates it, which leaves those payments out of rollback."
+          },
           "count": {
             "type": "number",
             "format": "double"
@@ -32423,6 +32522,19 @@
       "IPaymentStringCryptoInfo": {
         "type": "object",
         "properties": {
+          "lastValidBlockHeight": {
+            "type": "number",
+            "format": "double",
+            "description": "Last block height at which `blockhash` can still land."
+          },
+          "blockhash": {
+            "type": "string",
+            "description": "Blockhash a built-but-unsubmitted transaction was pinned to."
+          },
+          "destinationWallet": {
+            "type": "string",
+            "description": "The merchant wallet a non-custodial transfer paid straight into."
+          },
           "flexibleAmount": {
             "type": "boolean",
             "description": "Lightning flexible-amount payment: checkout omitted a subtotal, so a\nzero-amount invoice was issued and `totals` start at 0. The settlement\nwebhook backfills the real amount (from `amountOutUsd`) and fees."
@@ -32546,6 +32658,17 @@
       "IPaymentStringRefundInfo": {
         "type": "object",
         "properties": {
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRefundFailure_string_"
+            },
+            "description": "Refunds whose amount was rolled back off this payment."
+          },
+          "statusBeforeRefunds": {
+            "type": "string",
+            "description": "The rail status before the first refund, restored once rolled-back\nrefunds take the refunded amount back to zero. Absent when refundInfo\npredates it, which leaves those payments out of rollback."
+          },
           "count": {
             "type": "number",
             "format": "double"
@@ -32849,7 +32972,9 @@
           "Pending",
           "Complete",
           "Failure",
-          "Returned"
+          "Rejected",
+          "Returned",
+          "RolledBack"
         ],
         "title": "ReimbursementStatus"
       },
@@ -32918,6 +33043,42 @@
           "denominationType"
         ],
         "title": "CryptoRefundInfo"
+      },
+      "RefundFailureCode": {
+        "type": "string",
+        "enum": [
+          "Transient",
+          "InsufficientFunds",
+          "NotYetSettled",
+          "ProviderDeclined",
+          "InvalidDestination",
+          "Unknown"
+        ],
+        "description": "Why a reimbursement attempt failed; picks the retry schedule.",
+        "title": "RefundFailureCode"
+      },
+      "RefundRetry": {
+        "type": "object",
+        "properties": {
+          "attempt": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "nextRetryAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "attempt",
+          "total",
+          "nextRetryAt"
+        ],
+        "title": "RefundRetry"
       },
       "IRefund": {
         "type": "object",
@@ -33000,6 +33161,19 @@
           "movementSeq": {
             "type": "number",
             "format": "double"
+          },
+          "idempotencyVersion": {
+            "type": "number",
+            "format": "double"
+          },
+          "ambiguousAttempt": {
+            "type": "boolean"
+          },
+          "failureCode": {
+            "$ref": "#/components/schemas/RefundFailureCode"
+          },
+          "retry": {
+            "$ref": "#/components/schemas/RefundRetry"
           }
         },
         "required": [
@@ -34317,6 +34491,9 @@
       "PaymentListResponseCryptoInfo": {
         "type": "object",
         "properties": {
+          "destinationWallet": {
+            "type": "string"
+          },
           "flexibleAmount": {
             "type": "boolean"
           },
@@ -35009,6 +35186,23 @@
         ],
         "title": "PaymentListResponseCustomerUsdcTransferDataV2"
       },
+      "PaymentListResponseRefundInfoFailuresItems": {
+        "type": "object",
+        "properties": {
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refundId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "failedAt",
+          "refundId"
+        ],
+        "title": "PaymentListResponseRefundInfoFailuresItems"
+      },
       "PaymentListResponseRefundInfoAmount": {
         "type": "object",
         "properties": {
@@ -35029,6 +35223,12 @@
       "PaymentListResponseRefundInfo": {
         "type": "object",
         "properties": {
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentListResponseRefundInfoFailuresItems"
+            }
+          },
           "count": {
             "type": "number",
             "format": "double"
@@ -36079,6 +36279,14 @@
           },
           "type": {
             "$ref": "#/components/schemas/PickIPayPalExcludeKeyofIPayPalVendorDataType"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -38860,6 +39068,9 @@
       "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCryptoInfo": {
         "type": "object",
         "properties": {
+          "destinationWallet": {
+            "type": "string"
+          },
           "flexibleAmount": {
             "type": "boolean"
           },
@@ -39552,6 +39763,23 @@
         ],
         "title": "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCustomerUsdcTransferDataV2"
       },
+      "PickPaymentResponseExcludeKeyofPaymentResponseMerchantRefundInfoFailuresItems": {
+        "type": "object",
+        "properties": {
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refundId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "failedAt",
+          "refundId"
+        ],
+        "title": "PickPaymentResponseExcludeKeyofPaymentResponseMerchantRefundInfoFailuresItems"
+      },
       "PickPaymentResponseExcludeKeyofPaymentResponseMerchantRefundInfoAmount": {
         "type": "object",
         "properties": {
@@ -39572,6 +39800,12 @@
       "PickPaymentResponseExcludeKeyofPaymentResponseMerchantRefundInfo": {
         "type": "object",
         "properties": {
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PickPaymentResponseExcludeKeyofPaymentResponseMerchantRefundInfoFailuresItems"
+            }
+          },
           "count": {
             "type": "number",
             "format": "double"
@@ -41144,6 +41378,22 @@
         ],
         "title": "MpcMigrationAvailability"
       },
+      "MpcMigrationProgress": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/MpcMigrationStatus"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "MpcMigrationProgress"
+      },
       "MerchantCapabilities": {
         "type": "object",
         "properties": {
@@ -41170,6 +41420,9 @@
           },
           "mpcMigration": {
             "$ref": "#/components/schemas/MpcMigrationAvailability"
+          },
+          "mpcMigrationProgress": {
+            "$ref": "#/components/schemas/MpcMigrationProgress"
           },
           "posEnabled": {
             "type": "boolean"
@@ -42790,6 +43043,9 @@
       "PaymentWithEnhancedResponseCryptoInfo": {
         "type": "object",
         "properties": {
+          "destinationWallet": {
+            "type": "string"
+          },
           "flexibleAmount": {
             "type": "boolean"
           },
@@ -43482,6 +43738,23 @@
         ],
         "title": "PaymentWithEnhancedResponseCustomerUsdcTransferDataV2"
       },
+      "PaymentWithEnhancedResponseRefundInfoFailuresItems": {
+        "type": "object",
+        "properties": {
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refundId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "failedAt",
+          "refundId"
+        ],
+        "title": "PaymentWithEnhancedResponseRefundInfoFailuresItems"
+      },
       "PaymentWithEnhancedResponseRefundInfoAmount": {
         "type": "object",
         "properties": {
@@ -43502,6 +43775,12 @@
       "PaymentWithEnhancedResponseRefundInfo": {
         "type": "object",
         "properties": {
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentWithEnhancedResponseRefundInfoFailuresItems"
+            }
+          },
           "count": {
             "type": "number",
             "format": "double"
@@ -49613,6 +49892,17 @@
           "minTransactionAmount": {
             "$ref": "#/components/schemas/Cents"
           },
+          "sandboxPurchaseLimit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Cents"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sandbox-only per-purchase cap; when unset, the SandboxPurchaseLimitCents platform config applies."
+          },
           "refundBalanceLimit": {
             "$ref": "#/components/schemas/Cents"
           },
@@ -50399,6 +50689,19 @@
       "IPaymentMongooseTypesObjectIdCryptoInfo": {
         "type": "object",
         "properties": {
+          "lastValidBlockHeight": {
+            "type": "number",
+            "format": "double",
+            "description": "Last block height at which `blockhash` can still land."
+          },
+          "blockhash": {
+            "type": "string",
+            "description": "Blockhash a built-but-unsubmitted transaction was pinned to."
+          },
+          "destinationWallet": {
+            "type": "string",
+            "description": "The merchant wallet a non-custodial transfer paid straight into."
+          },
           "flexibleAmount": {
             "type": "boolean",
             "description": "Lightning flexible-amount payment: checkout omitted a subtotal, so a\nzero-amount invoice was issued and `totals` start at 0. The settlement\nwebhook backfills the real amount (from `amountOutUsd`) and fees."
@@ -50682,9 +50985,41 @@
         ],
         "title": "IPaymentMongooseTypesObjectIdDestination"
       },
+      "PaymentRefundFailure_mongoose.Types.ObjectId_": {
+        "type": "object",
+        "properties": {
+          "refundId": {
+            "$ref": "#/components/schemas/mongoose.Types.ObjectId"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "refundId",
+          "reason",
+          "failedAt"
+        ],
+        "title": "PaymentRefundFailure_mongoose.Types.ObjectId_"
+      },
       "IPaymentMongooseTypesObjectIdRefundInfo": {
         "type": "object",
         "properties": {
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRefundFailure_mongoose.Types.ObjectId_"
+            },
+            "description": "Refunds whose amount was rolled back off this payment."
+          },
+          "statusBeforeRefunds": {
+            "type": "string",
+            "description": "The rail status before the first refund, restored once rolled-back\nrefunds take the refunded amount back to zero. Absent when refundInfo\npredates it, which leaves those payments out of rollback."
+          },
           "count": {
             "type": "number",
             "format": "double"
@@ -50996,6 +51331,19 @@
       "Refund_GetRefundViaPaymentId_Response_200": {
         "type": "object",
         "properties": {
+          "retry": {
+            "$ref": "#/components/schemas/RefundRetry"
+          },
+          "failureCode": {
+            "$ref": "#/components/schemas/RefundFailureCode"
+          },
+          "ambiguousAttempt": {
+            "type": "boolean"
+          },
+          "idempotencyVersion": {
+            "type": "number",
+            "format": "double"
+          },
           "movementSeq": {
             "type": "number",
             "format": "double"
@@ -52250,12 +52598,12 @@
               "type": "string"
             }
           },
-          "genus": {
-            "$ref": "#/components/schemas/MobileGenus"
-          },
           "deletedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "genus": {
+            "$ref": "#/components/schemas/MobileGenus"
           },
           "expMonth": {
             "type": "string"
