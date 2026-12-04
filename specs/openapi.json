@@ -427,6 +427,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "x-coinflow-client-ip",
+            "in": "header",
+            "description": "- The customer's public IP address. Required on server-side calls authenticated with an API key when proxy blocking is enabled for your account; without it the request is rejected with a 403.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -593,6 +602,7 @@
           {
             "name": "x-coinflow-client-ip",
             "in": "header",
+            "description": "- The customer's public IP address. Required on server-side calls authenticated with an API key when proxy blocking is enabled for your account; without it the request is rejected with a 403.",
             "required": false,
             "schema": {
               "type": "string"
@@ -1404,6 +1414,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "x-coinflow-client-ip",
+            "in": "header",
+            "description": "- The customer's public IP address. Required on server-side calls authenticated with an API key when proxy blocking is enabled for your account; without it the request is rejected with a 403.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2039,6 +2058,7 @@
           {
             "name": "x-coinflow-client-ip",
             "in": "header",
+            "description": "- The customer's public IP address. Required on server-side calls authenticated with an API key when proxy blocking is enabled for your account; without it the request is rejected with a 403.",
             "required": false,
             "schema": {
               "type": "string"
@@ -20092,6 +20112,7 @@
           "mock",
           "shift4",
           "greenlight",
+          "netevia",
           "nmi_direct",
           "mvb",
           "fifththird",
@@ -20159,6 +20180,22 @@
           "mid"
         ],
         "title": "GreenlightMerchantArgs"
+      },
+      "NeteviaMerchantArgs": {
+        "type": "object",
+        "properties": {
+          "securityKey": {
+            "type": "string"
+          },
+          "mid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "securityKey",
+          "mid"
+        ],
+        "title": "NeteviaMerchantArgs"
       },
       "NuveiV1MerchantArgs": {
         "type": "object",
@@ -21000,6 +21037,9 @@
           },
           "greenlightMerchantArgs": {
             "$ref": "#/components/schemas/GreenlightMerchantArgs"
+          },
+          "neteviaMerchantArgs": {
+            "$ref": "#/components/schemas/NeteviaMerchantArgs"
           },
           "nuveiV1MerchantArgs": {
             "$ref": "#/components/schemas/NuveiV1MerchantArgs"
@@ -22308,18 +22348,32 @@
         "title": "VerisoulSettings",
         "deprecated": true
       },
-      "ChargebackFightSettings": {
+      "ChargebackFightVendorSettings": {
         "type": "object",
         "properties": {
           "enabled": {
-            "type": "boolean",
-            "description": "Master enrollment switch. When false, shouldFight is always false."
+            "type": "boolean"
           }
         },
         "required": [
           "enabled"
         ],
-        "description": "Per-merchant chargeback-fight enrollment. This is the only per-merchant\ndimension of the `shouldFight` flag: when `enabled` is false (or the settings\nare absent) `shouldFight` is always false for that merchant. The actual match\nrules (processor + protection decision) live in the global\n{@link ChargebackFightRuleset }, configured by ops on the Chargeback Ops page.",
+        "title": "ChargebackFightVendorSettings"
+      },
+      "ChargebackFightSettings": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "deprecated": true
+          },
+          "justt": {
+            "$ref": "#/components/schemas/ChargebackFightVendorSettings"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
         "title": "ChargebackFightSettings"
       },
       "BlockingRuleScope": {
@@ -24873,6 +24927,13 @@
           "ssoSettings": {
             "$ref": "#/components/schemas/MerchantSsoSettings"
           },
+          "dashboardAllowedIps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "IPs/CIDRs allowed to use merchant dashboard sessions. Empty or unset means no restriction."
+          },
           "chargebackFeeCents": {
             "type": "number",
             "format": "double"
@@ -25334,6 +25395,13 @@
               "$ref": "#/components/schemas/Pick_IIbanAccount.Exclude_keyofIIbanAccount.vendorData__"
             }
           },
+          "paypals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerPayPalAccount"
+            },
+            "description": "Active PayPal accounts, most recently linked first."
+          },
           "interacs": {
             "type": "array",
             "items": {
@@ -25357,6 +25425,7 @@
           "bankAccounts",
           "sepas",
           "fasterPayments",
+          "paypals",
           "interacs"
         ],
         "description": "From T, pick a set of properties whose keys are in the union K",
@@ -31787,7 +31856,7 @@
         ],
         "title": "CustomerRiskActionSource"
       },
-      "IPaymentSightlineBlock": {
+      "IPaymentVisionBlock": {
         "type": "object",
         "properties": {
           "source": {
@@ -31804,7 +31873,7 @@
           "source",
           "ruleIds"
         ],
-        "title": "IPaymentSightlineBlock"
+        "title": "IPaymentVisionBlock"
       },
       "IPaymentVendorTransferExternalItems": {
         "type": "object",
@@ -32013,8 +32082,8 @@
           "entityTag": {
             "$ref": "#/components/schemas/EntityTag"
           },
-          "sightlineBlock": {
-            "$ref": "#/components/schemas/IPaymentSightlineBlock"
+          "visionBlock": {
+            "$ref": "#/components/schemas/IPaymentVisionBlock"
           },
           "vendorTransfer": {
             "$ref": "#/components/schemas/IPaymentVendorTransfer"
@@ -32914,8 +32983,8 @@
           "entityTag": {
             "$ref": "#/components/schemas/EntityTag"
           },
-          "sightlineBlock": {
-            "$ref": "#/components/schemas/IPaymentSightlineBlock"
+          "visionBlock": {
+            "$ref": "#/components/schemas/IPaymentVisionBlock"
           },
           "vendorTransfer": {
             "$ref": "#/components/schemas/IPaymentStringVendorTransfer"
@@ -33316,7 +33385,8 @@
             "$ref": "#/components/schemas/IRefund"
           },
           "shouldFight": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "True when Coinflow will fight this chargeback on the merchant's behalf."
           }
         },
         "required": [
@@ -40143,7 +40213,8 @@
             "format": "double"
           },
           "shouldFight": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "True when Coinflow will fight this chargeback on the merchant's behalf."
           }
         },
         "required": [
@@ -50076,6 +50147,13 @@
           "ssoSettings": {
             "$ref": "#/components/schemas/MerchantSsoSettings"
           },
+          "dashboardAllowedIps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "IPs/CIDRs allowed to use merchant dashboard sessions. Empty or unset means no restriction."
+          },
           "chargebackFeeCents": {
             "type": "number",
             "format": "double"
@@ -51265,8 +51343,8 @@
           "entityTag": {
             "$ref": "#/components/schemas/EntityTag"
           },
-          "sightlineBlock": {
-            "$ref": "#/components/schemas/IPaymentSightlineBlock"
+          "visionBlock": {
+            "$ref": "#/components/schemas/IPaymentVisionBlock"
           },
           "vendorTransfer": {
             "$ref": "#/components/schemas/IPaymentMongooseTypesObjectIdVendorTransfer"
@@ -52725,6 +52803,13 @@
           "paypal": {
             "$ref": "#/components/schemas/Pick_IPayPal.Exclude_keyofIPayPal.vendorData__"
           },
+          "paypals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pick_IPayPal.Exclude_keyofIPayPal.vendorData__"
+            },
+            "description": "Active PayPal accounts, most recently linked first."
+          },
           "interac": {
             "$ref": "#/components/schemas/Pick_IInterac.Exclude_keyofIInterac.vendorData__"
           },
@@ -52751,6 +52836,10 @@
             "items": {
               "$ref": "#/components/schemas/WithdrawSpeed"
             }
+          },
+          "canAddPaypal": {
+            "type": "boolean",
+            "description": "Linking another PayPal account adds it alongside `paypals`. False while\nPayPal multiple accounts is off (a new link replaces the current account)\nor the withdrawer is at the active-account limit."
           }
         },
         "required": [
@@ -52772,11 +52861,13 @@
           "pixes",
           "efts",
           "localBankAccounts",
+          "paypals",
           "mobiles",
           "p2cAvailable",
           "applePayAvailable",
           "bankCurrencyOptions",
-          "freeWithdrawSpeeds"
+          "freeWithdrawSpeeds",
+          "canAddPaypal"
         ],
         "title": "IWithdrawerWithAccounts"
       },
