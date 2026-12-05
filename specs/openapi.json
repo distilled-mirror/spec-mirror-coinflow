@@ -17363,6 +17363,12 @@
           "presentment": {
             "$ref": "#/components/schemas/Currency"
           },
+          "clientMetadataId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]+$",
+            "maxLength": 36,
+            "description": "PayPal FraudNet client metadata ID (CMID) from the checkout page, sent to\nPayPal as the PayPal-Client-Metadata-Id header."
+          },
           "returnUrl": {
             "type": "string",
             "description": "The URL to redirect the customer to after they approve the payment.\nIf provided, cancelUrl must also be provided. Must be on one of your\nmerchant account's whitelisted URLs, or a native-app deep link."
@@ -17488,6 +17494,12 @@
           "presentment": {
             "$ref": "#/components/schemas/Currency"
           },
+          "clientMetadataId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]+$",
+            "maxLength": 36,
+            "description": "PayPal FraudNet client metadata ID (CMID) from the checkout page, sent to\nPayPal as the PayPal-Client-Metadata-Id header."
+          },
           "returnUrl": {
             "type": "string",
             "description": "The URL to redirect the customer to after they approve the payment.\nIf provided, cancelUrl must also be provided. Must be on one of your\nmerchant account's whitelisted URLs, or a native-app deep link."
@@ -17596,6 +17608,12 @@
           "presentment": {
             "$ref": "#/components/schemas/Currency"
           },
+          "clientMetadataId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]+$",
+            "maxLength": 36,
+            "description": "Required for vaulted checkouts."
+          },
           "returnUrl": {
             "type": "string",
             "description": "The URL to redirect the customer to after they approve the payment.\nIf provided, cancelUrl must also be provided. Must be on one of your\nmerchant account's whitelisted URLs, or a native-app deep link."
@@ -17619,18 +17637,12 @@
           "token": {
             "type": "string",
             "description": "The saved token of the PayPal account"
-          },
-          "clientMetadataId": {
-            "type": "string",
-            "pattern": "^[a-zA-Z0-9-]+$",
-            "maxLength": 36,
-            "description": "The PayPal FraudNet client metadata ID (CMID) collected on the checkout\npage, forwarded to PayPal as the PayPal-Client-Metadata-Id header so\nPayPal Risk can correlate the order with the browser data FraudNet\ncollected."
           }
         },
         "required": [
           "subtotal",
-          "token",
-          "clientMetadataId"
+          "clientMetadataId",
+          "token"
         ],
         "title": "VaultedPayPalCheckoutArgs"
       },
@@ -18412,6 +18424,12 @@
           "presentment": {
             "$ref": "#/components/schemas/Currency"
           },
+          "clientMetadataId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]+$",
+            "maxLength": 36,
+            "description": "PayPal FraudNet client metadata ID (CMID) from the checkout page, sent to\nPayPal as the PayPal-Client-Metadata-Id header."
+          },
           "returnUrl": {
             "type": "string",
             "description": "Return URL passed to PayPal on the Venmo order. Does not produce an\napprovalLink. If provided, cancelUrl must also be provided. Must be one of\nyour merchant account's whitelisted URLs or a native-app deep link."
@@ -18541,6 +18559,12 @@
           "presentment": {
             "$ref": "#/components/schemas/Currency"
           },
+          "clientMetadataId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]+$",
+            "maxLength": 36,
+            "description": "PayPal FraudNet client metadata ID (CMID) from the checkout page, sent to\nPayPal as the PayPal-Client-Metadata-Id header."
+          },
           "returnUrl": {
             "type": "string",
             "description": "Return URL passed to PayPal on the Venmo order. Does not produce an\napprovalLink. If provided, cancelUrl must also be provided. Must be one of\nyour merchant account's whitelisted URLs or a native-app deep link."
@@ -18649,6 +18673,12 @@
           "presentment": {
             "$ref": "#/components/schemas/Currency"
           },
+          "clientMetadataId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]+$",
+            "maxLength": 36,
+            "description": "Required for vaulted checkouts."
+          },
           "returnUrl": {
             "type": "string",
             "description": "Return URL passed to PayPal on the Venmo order. Does not produce an\napprovalLink. If provided, cancelUrl must also be provided. Must be one of\nyour merchant account's whitelisted URLs or a native-app deep link."
@@ -18672,18 +18702,12 @@
           "token": {
             "type": "string",
             "description": "The saved token of the Venmo account"
-          },
-          "clientMetadataId": {
-            "type": "string",
-            "pattern": "^[a-zA-Z0-9-]+$",
-            "maxLength": 36,
-            "description": "The PayPal FraudNet client metadata ID (CMID) collected on the checkout\npage, forwarded to PayPal as the PayPal-Client-Metadata-Id header so\nPayPal Risk can correlate the order with the browser data FraudNet\ncollected."
           }
         },
         "required": [
           "subtotal",
-          "token",
-          "clientMetadataId"
+          "clientMetadataId",
+          "token"
         ],
         "title": "VaultedVenmoCheckoutArgs"
       },
@@ -30885,7 +30909,7 @@
           },
           "clientMetadataId": {
             "type": "string",
-            "description": "FraudNet client metadata ID collected on the checkout page and sent to\nPayPal as the PayPal-Client-Metadata-Id header on the vaulted order."
+            "description": "FraudNet client metadata ID from the checkout page, sent to PayPal as the\nPayPal-Client-Metadata-Id header on Create Order, Authorize and Capture."
           }
         },
         "required": [
@@ -30995,7 +31019,7 @@
           },
           "clientMetadataId": {
             "type": "string",
-            "description": "FraudNet client metadata ID collected on the checkout page and sent to\nPayPal as the PayPal-Client-Metadata-Id header on the vaulted order."
+            "description": "FraudNet client metadata ID from the checkout page, sent to PayPal as the\nPayPal-Client-Metadata-Id header on Create Order, Authorize and Capture."
           },
           "sandboxSimulations": {
             "$ref": "#/components/schemas/IVenmoPaymentInfoSandboxSimulations"
@@ -46775,7 +46799,6 @@
         "required": [
           "amount",
           "externalReferenceId",
-          "last4",
           "processor",
           "status",
           "createdAt"
@@ -46815,7 +46838,6 @@
         "required": [
           "amount",
           "externalReferenceId",
-          "last4",
           "processor",
           "status",
           "createdAt",
