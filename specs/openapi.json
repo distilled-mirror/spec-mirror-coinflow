@@ -16234,6 +16234,10 @@
             "type": "string",
             "description": "If utilizing USDC settlement to addresses other than your main merchant\nsettlement address. Utilize this destinationAuthKey which is a JWT encoded\nwith the information for which address to send the USDC to."
           },
+          "planCode": {
+            "type": "string",
+            "description": "Optional subscription plan code. Totals are priced from the plan's amount\nand a requested subtotal is ignored. A different subtotal signed into the\ncheckout JWT returns a 400."
+          },
           "bin": {
             "type": "string",
             "description": "The bin of the card to get the exact fees"
@@ -21168,6 +21172,14 @@
         ],
         "title": "AchProcessor"
       },
+      "AchPayInAccountType": {
+        "type": "string",
+        "enum": [
+          "consumer",
+          "business"
+        ],
+        "title": "AchPayInAccountType"
+      },
       "ACHSettings": {
         "type": "object",
         "properties": {
@@ -21180,6 +21192,9 @@
           },
           "processor": {
             "$ref": "#/components/schemas/AchProcessor"
+          },
+          "payInAccountType": {
+            "$ref": "#/components/schemas/AchPayInAccountType"
           },
           "feeMode": {
             "$ref": "#/components/schemas/FeePayerMode"
@@ -23924,135 +23939,6 @@
         },
         "title": "VendorSettings"
       },
-      "MpcMigrationStatus": {
-        "type": "string",
-        "enum": [
-          "initial",
-          "setup",
-          "transfer",
-          "complete",
-          "failed"
-        ],
-        "title": "MpcMigrationStatus"
-      },
-      "MpcMigrationTransfer": {
-        "type": "object",
-        "properties": {
-          "stableCoin": {
-            "$ref": "#/components/schemas/StableCoin"
-          },
-          "amount": {
-            "$ref": "#/components/schemas/Cents"
-          },
-          "transferredAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "failedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "stableCoin"
-        ],
-        "title": "MpcMigrationTransfer"
-      },
-      "EditorType": {
-        "type": "string",
-        "enum": [
-          "Coinflow",
-          "Merchant",
-          "System",
-          "Isv"
-        ],
-        "title": "EditorType"
-      },
-      "MerchantEditor": {
-        "type": "object",
-        "properties": {
-          "editor": {
-            "type": "string"
-          },
-          "editorType": {
-            "$ref": "#/components/schemas/EditorType"
-          },
-          "parentMerchantId": {
-            "type": "string",
-            "description": "`merchantId` of the ISV whose credentials made the change, for an ISV\nwrite or an embed session. May be a grandparent of the merchant changed."
-          },
-          "apiKeyId": {
-            "type": "string",
-            "description": "`publicUuid` of the API key the change was made with."
-          },
-          "impersonated": {
-            "type": "boolean",
-            "description": "A Coinflow admin acting through merchant impersonation."
-          },
-          "ipAddress": {
-            "type": "string"
-          },
-          "userAgent": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "editor",
-          "editorType",
-          "ipAddress"
-        ],
-        "title": "MerchantEditor"
-      },
-      "MpcMigration": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "$ref": "#/components/schemas/MpcMigrationStatus"
-          },
-          "priorAddress": {
-            "type": "string"
-          },
-          "priorProvider": {
-            "$ref": "#/components/schemas/MpcWalletProvider"
-          },
-          "newAddress": {
-            "type": "string"
-          },
-          "newProvider": {
-            "$ref": "#/components/schemas/MpcWalletProvider"
-          },
-          "transfers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MpcMigrationTransfer"
-            }
-          },
-          "completedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reason": {
-            "type": "string"
-          },
-          "grantAccessTo": {
-            "type": "string",
-            "description": "Email of the dashboard user given signer access to the new Turnkey wallet"
-          },
-          "startedBy": {
-            "$ref": "#/components/schemas/MerchantEditor"
-          }
-        },
-        "required": [
-          "status",
-          "priorAddress",
-          "priorProvider",
-          "newProvider"
-        ],
-        "title": "MpcMigration"
-      },
       "MerchantBankSettlementOptions": {
         "type": "object",
         "properties": {
@@ -24866,9 +24752,6 @@
           },
           "vendorSettings": {
             "$ref": "#/components/schemas/VendorSettings"
-          },
-          "mpcMigration": {
-            "$ref": "#/components/schemas/MpcMigration"
           },
           "generatedDescription": {
             "type": "string"
@@ -27431,6 +27314,51 @@
         ],
         "title": "IExportMerchant"
       },
+      "EditorType": {
+        "type": "string",
+        "enum": [
+          "Coinflow",
+          "Merchant",
+          "System",
+          "Isv"
+        ],
+        "title": "EditorType"
+      },
+      "MerchantEditor": {
+        "type": "object",
+        "properties": {
+          "editor": {
+            "type": "string"
+          },
+          "editorType": {
+            "$ref": "#/components/schemas/EditorType"
+          },
+          "parentMerchantId": {
+            "type": "string",
+            "description": "`merchantId` of the ISV whose credentials made the change, for an ISV\nwrite or an embed session. May be a grandparent of the merchant changed."
+          },
+          "apiKeyId": {
+            "type": "string",
+            "description": "`publicUuid` of the API key the change was made with."
+          },
+          "impersonated": {
+            "type": "boolean",
+            "description": "A Coinflow admin acting through merchant impersonation."
+          },
+          "ipAddress": {
+            "type": "string"
+          },
+          "userAgent": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "editor",
+          "editorType",
+          "ipAddress"
+        ],
+        "title": "MerchantEditor"
+      },
       "ExportStatus": {
         "type": "string",
         "enum": [
@@ -29943,6 +29871,14 @@
         ],
         "title": "StoredCardTransactionType"
       },
+      "NetworkTransactionIdSource": {
+        "type": "string",
+        "enum": [
+          "processor",
+          "external"
+        ],
+        "title": "NetworkTransactionIdSource"
+      },
       "L2L3SkipReason": {
         "type": "string",
         "enum": [
@@ -30423,6 +30359,21 @@
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
           },
+          "tlid": {
+            "type": "string",
+            "description": "Mastercard Transaction Link ID."
+          },
+          "networkTransactionIdMerchantId": {
+            "type": "string",
+            "description": "Merchant that supplied an external `networkTransactionId`."
+          },
+          "networkTransactionIdSource": {
+            "$ref": "#/components/schemas/NetworkTransactionIdSource"
+          },
+          "networkTransactionId": {
+            "type": "string",
+            "description": "Card-network-assigned ID of the authorization (Visa TID, Mastercard Trace ID); usable by any acquirer, unlike `authorizationPaymentReference`."
+          },
           "authorizationPaymentReference": {
             "type": "string"
           },
@@ -30501,6 +30452,22 @@
         ],
         "title": "IPaymentCardInfo"
       },
+      "AptPayAchProgram": {
+        "type": "string",
+        "enum": [
+          "1",
+          "2"
+        ],
+        "title": "AptPayAchProgram"
+      },
+      "BraidAchBatchSecCode": {
+        "type": "string",
+        "enum": [
+          "PPD",
+          "CCD"
+        ],
+        "title": "BraidAchBatchSecCode"
+      },
       "AchPaymentStatus": {
         "type": "string",
         "enum": [
@@ -30519,6 +30486,12 @@
       "IPaymentBankTransferInfo": {
         "type": "object",
         "properties": {
+          "aptPayProgram": {
+            "$ref": "#/components/schemas/AptPayAchProgram"
+          },
+          "secCode": {
+            "$ref": "#/components/schemas/BraidAchBatchSecCode"
+          },
           "reasonDescription": {
             "type": "string"
           },
@@ -31182,6 +31155,11 @@
       "IPaymentCryptoInfo": {
         "type": "object",
         "properties": {
+          "finalizedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a non-custodial transfer reached `finalized`; refunds wait for it."
+          },
           "lastValidBlockHeight": {
             "type": "number",
             "format": "double",
@@ -32401,6 +32379,21 @@
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
           },
+          "tlid": {
+            "type": "string",
+            "description": "Mastercard Transaction Link ID."
+          },
+          "networkTransactionIdMerchantId": {
+            "type": "string",
+            "description": "Merchant that supplied an external `networkTransactionId`."
+          },
+          "networkTransactionIdSource": {
+            "$ref": "#/components/schemas/NetworkTransactionIdSource"
+          },
+          "networkTransactionId": {
+            "type": "string",
+            "description": "Card-network-assigned ID of the authorization (Visa TID, Mastercard Trace ID); usable by any acquirer, unlike `authorizationPaymentReference`."
+          },
           "authorizationPaymentReference": {
             "type": "string"
           },
@@ -32482,6 +32475,12 @@
       "IPaymentStringBankTransferInfo": {
         "type": "object",
         "properties": {
+          "aptPayProgram": {
+            "$ref": "#/components/schemas/AptPayAchProgram"
+          },
+          "secCode": {
+            "$ref": "#/components/schemas/BraidAchBatchSecCode"
+          },
           "reasonDescription": {
             "type": "string"
           },
@@ -32615,6 +32614,11 @@
       "IPaymentStringCryptoInfo": {
         "type": "object",
         "properties": {
+          "finalizedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a non-custodial transfer reached `finalized`; refunds wait for it."
+          },
           "lastValidBlockHeight": {
             "type": "number",
             "format": "double",
@@ -35826,6 +35830,15 @@
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
           },
+          "tlid": {
+            "type": "string"
+          },
+          "networkTransactionIdSource": {
+            "$ref": "#/components/schemas/NetworkTransactionIdSource"
+          },
+          "networkTransactionId": {
+            "type": "string"
+          },
           "authorizationPaymentReference": {
             "type": "string"
           },
@@ -38005,6 +38018,15 @@
           },
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
+          },
+          "tlid": {
+            "type": "string"
+          },
+          "networkTransactionIdSource": {
+            "$ref": "#/components/schemas/NetworkTransactionIdSource"
+          },
+          "networkTransactionId": {
+            "type": "string"
           },
           "authorizationPaymentReference": {
             "type": "string"
@@ -41473,6 +41495,17 @@
         ],
         "title": "MpcMigrationAvailability"
       },
+      "MpcMigrationStatus": {
+        "type": "string",
+        "enum": [
+          "initial",
+          "setup",
+          "transfer",
+          "complete",
+          "failed"
+        ],
+        "title": "MpcMigrationStatus"
+      },
       "MpcMigrationProgress": {
         "type": "object",
         "properties": {
@@ -42032,6 +42065,15 @@
           },
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
+          },
+          "tlid": {
+            "type": "string"
+          },
+          "networkTransactionIdSource": {
+            "$ref": "#/components/schemas/NetworkTransactionIdSource"
+          },
+          "networkTransactionId": {
+            "type": "string"
           },
           "authorizationPaymentReference": {
             "type": "string"
@@ -44905,6 +44947,9 @@
           "bin": {
             "type": "string"
           },
+          "networkTransactionId": {
+            "type": "string"
+          },
           "paymentMethodToken": {
             "type": "string"
           },
@@ -45032,6 +45077,9 @@
           },
           "invoicedRebate": {
             "$ref": "#/components/schemas/Cents"
+          },
+          "networkTransactionId": {
+            "type": "string"
           },
           "bin": {
             "type": "string"
@@ -45202,6 +45250,9 @@
           "bin": {
             "type": "string"
           },
+          "networkTransactionId": {
+            "type": "string"
+          },
           "paymentMethodToken": {
             "type": "string"
           },
@@ -45346,6 +45397,9 @@
           },
           "invoicedRebate": {
             "$ref": "#/components/schemas/Cents"
+          },
+          "networkTransactionId": {
+            "type": "string"
           },
           "bin": {
             "type": "string"
@@ -45536,6 +45590,9 @@
           "bin": {
             "type": "string"
           },
+          "networkTransactionId": {
+            "type": "string"
+          },
           "paymentMethodToken": {
             "type": "string"
           },
@@ -45687,6 +45744,9 @@
             "$ref": "#/components/schemas/Cents"
           },
           "signature": {
+            "type": "string"
+          },
+          "networkTransactionId": {
             "type": "string"
           },
           "bin": {
@@ -45977,6 +46037,9 @@
           "bin": {
             "type": "string"
           },
+          "networkTransactionId": {
+            "type": "string"
+          },
           "paymentMethodToken": {
             "type": "string"
           },
@@ -46118,6 +46181,9 @@
           },
           "invoicedRebate": {
             "$ref": "#/components/schemas/Cents"
+          },
+          "networkTransactionId": {
+            "type": "string"
           },
           "bin": {
             "type": "string"
@@ -50085,9 +50151,6 @@
           "vendorSettings": {
             "$ref": "#/components/schemas/VendorSettings"
           },
-          "mpcMigration": {
-            "$ref": "#/components/schemas/MpcMigration"
-          },
           "generatedDescription": {
             "type": "string"
           },
@@ -50575,6 +50638,21 @@
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
           },
+          "tlid": {
+            "type": "string",
+            "description": "Mastercard Transaction Link ID."
+          },
+          "networkTransactionIdMerchantId": {
+            "type": "string",
+            "description": "Merchant that supplied an external `networkTransactionId`."
+          },
+          "networkTransactionIdSource": {
+            "$ref": "#/components/schemas/NetworkTransactionIdSource"
+          },
+          "networkTransactionId": {
+            "type": "string",
+            "description": "Card-network-assigned ID of the authorization (Visa TID, Mastercard Trace ID); usable by any acquirer, unlike `authorizationPaymentReference`."
+          },
           "authorizationPaymentReference": {
             "type": "string"
           },
@@ -50656,6 +50734,12 @@
       "IPaymentMongooseTypesObjectIdBankTransferInfo": {
         "type": "object",
         "properties": {
+          "aptPayProgram": {
+            "$ref": "#/components/schemas/AptPayAchProgram"
+          },
+          "secCode": {
+            "$ref": "#/components/schemas/BraidAchBatchSecCode"
+          },
           "reasonDescription": {
             "type": "string"
           },
@@ -50789,6 +50873,11 @@
       "IPaymentMongooseTypesObjectIdCryptoInfo": {
         "type": "object",
         "properties": {
+          "finalizedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a non-custodial transfer reached `finalized`; refunds wait for it."
+          },
           "lastValidBlockHeight": {
             "type": "number",
             "format": "double",
