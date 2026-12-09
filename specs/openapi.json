@@ -9659,7 +9659,7 @@
       "post": {
         "operationId": "withdraw_GetEvmMessage",
         "summary": "Get Message (EVM USDC/SBC/EuroE only)",
-        "description": "Gets any messages to be signed by the user, the signed message is then passed\nas the `evmPermitMessage` body property into the\n`/api/withdraw/evm/transaction` endpoint.\n\nThis is only necessary for EVM chains.",
+        "description": "Gets any messages to be signed by the user. Pass the signature as\n`evmTransferAuthorizationData.data` in the body of the\n`/api/withdraw/evm/transaction` endpoint.\n\nSet `authorizationType` to `transferWithAuthorization` to withdraw USDC with USDC's\nown EIP-3009 authorization instead of a Permit. The response then also has\n`transferAuthorization`: send it back unchanged as\n`evmTransferAuthorizationData.transferAuthorization`. You still get a Permit,\nwithout `transferAuthorization`, for any other token, on a chain where Coinflow\nhasn't enabled it yet, and while one of the wallet's Permit withdrawals may still\nland, so handle both responses.\n\nA 409 means one of the wallet's earlier authorizations may still land. Its message\nsays when to try again, at most about 16 minutes later.\n\nThis is only necessary for EVM chains.",
         "tags": [
           "withdraw"
         ],
@@ -10342,7 +10342,7 @@
       "post": {
         "operationId": "withdraw_SendEvmGaslessTransaction",
         "summary": "Send Gasless Withdraw Transaction (EVM USDC/SBC/EuroE only)",
-        "description": "Send a gasless USDC withdraw transaction to the blockchain.\nThe gas for the transaction can either be paid by the user or by the merchant,\ndepending on your merchant settings.\n\nThis is only allowed for withdrawing USDC/SBC/EuroE on EVM chains.",
+        "description": "Send a gasless USDC withdraw transaction to the blockchain.\nThe gas for the transaction can either be paid by the user or by the merchant,\ndepending on your merchant settings.\n\nThis is only allowed for withdrawing USDC/SBC/EuroE on EVM chains.\n\nA 400 or 409 error's message can say what to do next:\n- \"request a new message\": call `/api/withdraw/evm/message` again and sign the new message.\n  An expired authorization, for example, comes back as a 400.\n- \"Try again after\" a time: a withdrawal from this wallet may still land until then. Wait\n  rather than sign a new authorization, which could become a second withdrawal.\n- \"Withdraw Already Pending\": another withdrawal from this wallet is still being sent.\n  Wait for it to finish before sending another.",
         "tags": [
           "withdraw"
         ],
@@ -13251,6 +13251,10 @@
         "properties": {
           "recipientAftInfo": {
             "$ref": "#/components/schemas/RecipientAftInfo"
+          },
+          "destinationCountry": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 code of the country the funds are ultimately sent to\n(e.g. `VE`). Used for routing only; it is not sent to the processor.\nRequired when the merchant's \"Require destination country\" setting is on."
           }
         },
         "description": "Used for Account Funding Transactions",
@@ -19517,6 +19521,23 @@
         "description": "Make all properties in T optional",
         "title": "CustomWithdrawFeesConfig"
       },
+      "CustomPayInFeesBundling": {
+        "type": "object",
+        "properties": {
+          "lineItemLabel": {
+            "type": "string"
+          },
+          "isBundled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lineItemLabel",
+          "isBundled"
+        ],
+        "description": "When `isBundled`, checkout shows every custom pay-in fee and every\ncustomer-paid Coinflow fee as one line under `lineItemLabel`. Display only:\ntotals, receipts and webhooks still report the amounts separately.",
+        "title": "CustomPayInFeesBundling"
+      },
       "IMerchantStringWalletsEvm": {
         "type": "object",
         "properties": {
@@ -20217,6 +20238,9 @@
           },
           "mid": {
             "type": "string"
+          },
+          "disputeHqMerchantId": {
+            "type": "string"
           }
         },
         "required": [
@@ -20841,6 +20865,10 @@
           },
           "merchantA2AMastercardAftRecipient": {
             "$ref": "#/components/schemas/AftSettingsMerchantA2AMastercardAftRecipient"
+          },
+          "requireDestinationCountry": {
+            "type": "boolean",
+            "description": "Rejects AFT checkouts that don't pass `accountFundingTransaction.destinationCountry`."
           }
         },
         "required": [
@@ -24357,6 +24385,9 @@
           },
           "customPayInFees": {
             "$ref": "#/components/schemas/CustomPayInFeesConfig"
+          },
+          "customPayInFeesBundling": {
+            "$ref": "#/components/schemas/CustomPayInFeesBundling"
           },
           "wallets": {
             "$ref": "#/components/schemas/IMerchantStringWallets"
@@ -27876,6 +27907,22 @@
         ],
         "title": "ExternalMerchantResponseCustomPayInFeesItems"
       },
+      "ExternalMerchantResponseCustomPayInFeesBundling": {
+        "type": "object",
+        "properties": {
+          "lineItemLabel": {
+            "type": "string"
+          },
+          "isBundled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lineItemLabel",
+          "isBundled"
+        ],
+        "title": "ExternalMerchantResponseCustomPayInFeesBundling"
+      },
       "ExternalMerchantResponseApiKeysItems": {
         "type": "object",
         "properties": {
@@ -28914,6 +28961,9 @@
               "$ref": "#/components/schemas/ExternalMerchantResponseCustomPayInFeesItems"
             }
           },
+          "customPayInFeesBundling": {
+            "$ref": "#/components/schemas/ExternalMerchantResponseCustomPayInFeesBundling"
+          },
           "apiKeys": {
             "type": "array",
             "items": {
@@ -29879,6 +29929,13 @@
         ],
         "title": "NetworkTransactionIdSource"
       },
+      "ProcessorModifierKind": {
+        "type": "string",
+        "enum": [
+          "omitAft"
+        ],
+        "title": "ProcessorModifierKind"
+      },
       "L2L3SkipReason": {
         "type": "string",
         "enum": [
@@ -30178,6 +30235,15 @@
           },
           "panType": {
             "$ref": "#/components/schemas/PanType"
+          },
+          "aftSent": {
+            "type": "boolean"
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcessorModifierKind"
+            }
           }
         },
         "required": [
@@ -30332,6 +30398,9 @@
       "IPaymentCardInfo": {
         "type": "object",
         "properties": {
+          "destinationCountry": {
+            "$ref": "#/components/schemas/Country"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -30380,6 +30449,15 @@
           "originalPaymentId": {
             "type": "string",
             "description": "This is really the permissioning payment Id - what paymentId was used that had a CVV entered to authorize it"
+          },
+          "processorModifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcessorModifierKind"
+            }
+          },
+          "aftSent": {
+            "type": "boolean"
           },
           "l2l3SkipReason": {
             "$ref": "#/components/schemas/L2L3SkipReason"
@@ -32352,6 +32430,9 @@
       "IPaymentStringCardInfo": {
         "type": "object",
         "properties": {
+          "destinationCountry": {
+            "$ref": "#/components/schemas/Country"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -32400,6 +32481,15 @@
           "originalPaymentId": {
             "type": "string",
             "description": "This is really the permissioning payment Id - what paymentId was used that had a CVV entered to authorize it"
+          },
+          "processorModifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcessorModifierKind"
+            }
+          },
+          "aftSent": {
+            "type": "boolean"
           },
           "l2l3SkipReason": {
             "$ref": "#/components/schemas/L2L3SkipReason"
@@ -35810,6 +35900,9 @@
               "$ref": "#/components/schemas/PaymentListResponseCardInfoSecureTransactionItems"
             }
           },
+          "destinationCountry": {
+            "$ref": "#/components/schemas/Country"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -35844,6 +35937,9 @@
           },
           "originalPaymentId": {
             "type": "string"
+          },
+          "aftSent": {
+            "type": "boolean"
           },
           "l2l3SkipReason": {
             "$ref": "#/components/schemas/L2L3SkipReason"
@@ -37999,6 +38095,9 @@
       "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfo": {
         "type": "object",
         "properties": {
+          "destinationCountry": {
+            "$ref": "#/components/schemas/Country"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -38033,6 +38132,9 @@
           },
           "originalPaymentId": {
             "type": "string"
+          },
+          "aftSent": {
+            "type": "boolean"
           },
           "l2l3SkipReason": {
             "$ref": "#/components/schemas/L2L3SkipReason"
@@ -42046,6 +42148,9 @@
       "PaymentWithEnhancedResponseCardInfo": {
         "type": "object",
         "properties": {
+          "destinationCountry": {
+            "$ref": "#/components/schemas/Country"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -42080,6 +42185,9 @@
           },
           "originalPaymentId": {
             "type": "string"
+          },
+          "aftSent": {
+            "type": "boolean"
           },
           "l2l3SkipReason": {
             "$ref": "#/components/schemas/L2L3SkipReason"
@@ -49756,6 +49864,9 @@
           "customPayInFees": {
             "$ref": "#/components/schemas/CustomPayInFeesConfig"
           },
+          "customPayInFeesBundling": {
+            "$ref": "#/components/schemas/CustomPayInFeesBundling"
+          },
           "wallets": {
             "$ref": "#/components/schemas/IMerchantMongooseTypesObjectIdWallets"
           },
@@ -50611,6 +50722,9 @@
       "IPaymentMongooseTypesObjectIdCardInfo": {
         "type": "object",
         "properties": {
+          "destinationCountry": {
+            "$ref": "#/components/schemas/Country"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -50659,6 +50773,15 @@
           "originalPaymentId": {
             "type": "string",
             "description": "This is really the permissioning payment Id - what paymentId was used that had a CVV entered to authorize it"
+          },
+          "processorModifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcessorModifierKind"
+            }
+          },
+          "aftSent": {
+            "type": "boolean"
           },
           "l2l3SkipReason": {
             "$ref": "#/components/schemas/L2L3SkipReason"
