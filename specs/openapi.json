@@ -13251,10 +13251,6 @@
         "properties": {
           "recipientAftInfo": {
             "$ref": "#/components/schemas/RecipientAftInfo"
-          },
-          "destinationCountry": {
-            "type": "string",
-            "description": "ISO 3166-1 alpha-2 code of the country the funds are ultimately sent to\n(e.g. `VE`). Used for routing only; it is not sent to the processor.\nRequired when the merchant's \"Require destination country\" setting is on."
           }
         },
         "description": "Used for Account Funding Transactions",
@@ -14378,6 +14374,126 @@
         "description": "Card on file using the original payment ID",
         "title": "CardOnFileCheckoutArgsWithOriginalPaymentId"
       },
+      "CardType": {
+        "type": "string",
+        "enum": [
+          "VISA",
+          "MSTR",
+          "AMEX",
+          "DISC"
+        ],
+        "title": "CardType"
+      },
+      "CardOnFileCheckoutArgsWithExternalNetworkTransactionId": {
+        "type": "object",
+        "properties": {
+          "userLocation": {
+            "$ref": "#/components/schemas/IUserLocation"
+          },
+          "customPayInFees": {
+            "$ref": "#/components/schemas/CustomPayInFeesConfig"
+          },
+          "fixedFee": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "statementDescriptor": {
+            "type": "string",
+            "description": "If the bank supports dynamic descriptors, this will appear on the customer's\nstatement."
+          },
+          "customerInfo": {
+            "$ref": "#/components/schemas/CustomerInfo"
+          },
+          "webhookInfo": {
+            "$ref": "#/components/schemas/AnyObject"
+          },
+          "chargebackProtectionData": {
+            "$ref": "#/components/schemas/CartClassOmitted"
+          },
+          "feePercentage": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "If this purchase is for a seller/submerchant where the marketplace takes a fee, this is the % fee which is\ntaken from the subtotal amount."
+          },
+          "jwtToken": {
+            "type": "string",
+            "description": "This is a token encoding the parameters for the request. Allows purchase parameters to be verified\nto prevent manipulation when the checkout page is presented to the user."
+          },
+          "subtotal": {
+            "$ref": "#/components/schemas/Subtotal"
+          },
+          "overrideChargebackProtectionDecision": {
+            "type": "boolean"
+          },
+          "chargebackProtectionAccountType": {
+            "$ref": "#/components/schemas/ChargebackProtectionAccountType"
+          },
+          "doNotReviewChargebackProtection": {
+            "type": "boolean"
+          },
+          "settlementType": {
+            "$ref": "#/components/schemas/SettlementType"
+          },
+          "customerUsdcTransferData": {
+            "$ref": "#/components/schemas/CustomerUsdcTransferData"
+          },
+          "customerUsdcTransferDataV2": {
+            "$ref": "#/components/schemas/CustomerUsdcTransferDataV2"
+          },
+          "authOnly": {
+            "type": "boolean",
+            "description": "Only authorize the purchase. This will not actually capture the payment.(default: false)"
+          },
+          "accountFundingTransaction": {
+            "$ref": "#/components/schemas/AccountFundingTransaction"
+          },
+          "rent": {
+            "$ref": "#/components/schemas/LamportsAmount"
+          },
+          "transactionData": {
+            "$ref": "#/components/schemas/EvmTransactionData"
+          },
+          "presentment": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "authentication3DS": {
+            "$ref": "#/components/schemas/Authentication3DS"
+          },
+          "destinationAuthKey": {
+            "type": "string",
+            "description": "If utilizing USDC settlement to addresses other than your main merchant\nsettlement address. Utilize this destinationAuthKey which is a JWT encoded\nwith the information for which address to send the USDC to."
+          },
+          "l2l3Data": {
+            "$ref": "#/components/schemas/L2L3Data"
+          },
+          "token": {
+            "type": "string",
+            "description": "Token for the saved card. Must belong to this customer."
+          },
+          "networkTransactionId": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "Network transaction ID from the customer-initiated charge at the other\nprocessor: Visa or Amex Transaction ID, Mastercard Trace ID, or Discover\nNetwork Reference ID."
+          },
+          "cardBrand": {
+            "$ref": "#/components/schemas/CardType"
+          },
+          "tlid": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{22}$",
+            "description": "(Optional) Mastercard Transaction Link ID (TLID) from the\ncustomer-initiated charge. Mastercard cards only."
+          }
+        },
+        "required": [
+          "subtotal",
+          "token",
+          "networkTransactionId",
+          "cardBrand"
+        ],
+        "description": "Card on file using a network transaction ID from another processor",
+        "title": "CardOnFileCheckoutArgsWithExternalNetworkTransactionId"
+      },
       "CardOnFileCheckoutArgsWithToken": {
         "type": "object",
         "properties": {
@@ -14477,6 +14593,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/CardOnFileCheckoutArgsWithOriginalPaymentId"
+          },
+          {
+            "$ref": "#/components/schemas/CardOnFileCheckoutArgsWithExternalNetworkTransactionId"
           },
           {
             "$ref": "#/components/schemas/CardOnFileCheckoutArgsWithToken"
@@ -17220,6 +17339,132 @@
         ],
         "title": "MerchantInitiatedSubscriptionTransactionArgs"
       },
+      "SubscriptionInterval": {
+        "type": "string",
+        "enum": [
+          "Daily",
+          "Weekly",
+          "Monthly",
+          "Yearly"
+        ],
+        "title": "SubscriptionInterval"
+      },
+      "ExternalRecurringSchedule": {
+        "type": "object",
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/SubscriptionInterval"
+          },
+          "duration": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Number of intervals between charges. Default is 1."
+          }
+        },
+        "required": [
+          "interval"
+        ],
+        "title": "ExternalRecurringSchedule"
+      },
+      "MerchantInitiatedExternalNetworkTransactionArgs": {
+        "type": "object",
+        "properties": {
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "(Optional) Unique key to safely retry this request. A request reusing the\nkey of a successful payment within 24 hours returns 409 with the original\npaymentId instead of charging again. A declined or failed request does not\nconsume the key, so it can be retried with the same key. After 24 hours\nthe key is forgotten and a request reusing it creates a new charge."
+          },
+          "userLocation": {
+            "$ref": "#/components/schemas/IUserLocation"
+          },
+          "customPayInFees": {
+            "$ref": "#/components/schemas/CustomPayInFeesConfig"
+          },
+          "fixedFee": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "statementDescriptor": {
+            "type": "string",
+            "description": "If the bank supports dynamic descriptors, this will appear on the customer's\nstatement."
+          },
+          "webhookInfo": {
+            "$ref": "#/components/schemas/AnyObject"
+          },
+          "feePercentage": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "If this purchase is for a seller/submerchant where the marketplace takes a fee, this is the % fee which is\ntaken from the subtotal amount."
+          },
+          "subtotal": {
+            "$ref": "#/components/schemas/Subtotal"
+          },
+          "overrideChargebackProtectionDecision": {
+            "type": "boolean"
+          },
+          "chargebackProtectionAccountType": {
+            "$ref": "#/components/schemas/ChargebackProtectionAccountType"
+          },
+          "doNotReviewChargebackProtection": {
+            "type": "boolean"
+          },
+          "settlementType": {
+            "$ref": "#/components/schemas/SettlementType"
+          },
+          "authOnly": {
+            "type": "boolean",
+            "description": "Only authorize the purchase. This will not actually capture the payment.(default: false)"
+          },
+          "l2l3Data": {
+            "$ref": "#/components/schemas/L2L3Data"
+          },
+          "accountFundingTransaction": {
+            "$ref": "#/components/schemas/AccountFundingTransaction"
+          },
+          "rent": {
+            "$ref": "#/components/schemas/LamportsAmount"
+          },
+          "transactionData": {
+            "$ref": "#/components/schemas/EvmTransactionData"
+          },
+          "presentment": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "destinationAuthKey": {
+            "type": "string",
+            "description": "If utilizing USDC settlement to addresses other than your main merchant\nsettlement address. Utilize this destinationAuthKey which is a JWT encoded\nwith the information for which address to send the USDC to."
+          },
+          "token": {
+            "type": "string",
+            "description": "Token for the saved card. Must belong to this customer."
+          },
+          "networkTransactionId": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "Network transaction ID from the customer-initiated charge at the other\nprocessor: Visa or Amex Transaction ID, Mastercard Trace ID, or Discover\nNetwork Reference ID."
+          },
+          "cardBrand": {
+            "$ref": "#/components/schemas/CardType"
+          },
+          "tlid": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{22}$",
+            "description": "(Optional) Mastercard Transaction Link ID (TLID) from the\ncustomer-initiated charge. Mastercard cards only."
+          },
+          "recurring": {
+            "$ref": "#/components/schemas/ExternalRecurringSchedule"
+          }
+        },
+        "required": [
+          "subtotal",
+          "token",
+          "networkTransactionId",
+          "cardBrand"
+        ],
+        "description": "A merchant-initiated charge chained to a customer-initiated charge made at\nanother processor, using that charge's network transaction ID.",
+        "title": "MerchantInitiatedExternalNetworkTransactionArgs"
+      },
       "MerchantInitiatedTransactionArgs": {
         "oneOf": [
           {
@@ -17227,6 +17472,9 @@
           },
           {
             "$ref": "#/components/schemas/MerchantInitiatedSubscriptionTransactionArgs"
+          },
+          {
+            "$ref": "#/components/schemas/MerchantInitiatedExternalNetworkTransactionArgs"
           }
         ],
         "title": "MerchantInitiatedTransactionArgs"
@@ -20865,10 +21113,6 @@
           },
           "merchantA2AMastercardAftRecipient": {
             "$ref": "#/components/schemas/AftSettingsMerchantA2AMastercardAftRecipient"
-          },
-          "requireDestinationCountry": {
-            "type": "boolean",
-            "description": "Rejects AFT checkouts that don't pass `accountFundingTransaction.destinationCountry`."
           }
         },
         "required": [
@@ -20910,6 +21154,31 @@
         ],
         "title": "L2L3Settings"
       },
+      "ExternalNetworkTransactionIdSettings": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "period": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxCount": {
+            "type": "number",
+            "format": "double"
+          },
+          "expiration": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxAmount": {
+            "$ref": "#/components/schemas/Cents"
+          }
+        },
+        "description": "Limits for charges that chain to a network transaction ID from another\nacquirer. Unset fields fall back to the enclosing block. Counts are per token\nacross every external network transaction ID; expiration is per network\ntransaction ID.",
+        "title": "ExternalNetworkTransactionIdSettings"
+      },
       "CardOnFileSettings": {
         "type": "object",
         "properties": {
@@ -20941,6 +21210,9 @@
           },
           "amountLimitThreshold": {
             "$ref": "#/components/schemas/Cents"
+          },
+          "externalNetworkTransactionId": {
+            "$ref": "#/components/schemas/ExternalNetworkTransactionIdSettings"
           }
         },
         "required": [
@@ -20951,16 +21223,6 @@
           "expiration"
         ],
         "title": "CardOnFileSettings"
-      },
-      "CardType": {
-        "type": "string",
-        "enum": [
-          "VISA",
-          "MSTR",
-          "AMEX",
-          "DISC"
-        ],
-        "title": "CardType"
       },
       "RefundFeeSettings": {
         "type": "object",
@@ -21179,6 +21441,11 @@
             "items": {
               "$ref": "#/components/schemas/TokenOrchestrationDimension"
             }
+          },
+          "savedCardCvvFailureLimit": {
+            "type": "number",
+            "format": "double",
+            "description": "CVV declines within 24h before a saved card is removed; unset means 1.\nValues above blockConfig.failedPaymentAttemptLimit need that raised too."
           }
         },
         "required": [
@@ -21489,6 +21756,9 @@
           "processor": {
             "$ref": "#/components/schemas/IbanProcessor"
           },
+          "gbpProcessor": {
+            "$ref": "#/components/schemas/IbanProcessor"
+          },
           "feeMode": {
             "$ref": "#/components/schemas/FeePayerMode"
           },
@@ -21584,6 +21854,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CryptoPayinProvider"
+            }
+          },
+          "allowedChainIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           },
           "coinbaseDisabled": {
@@ -22201,6 +22477,10 @@
           "requireLogin": {
             "type": "boolean",
             "description": "When set, new PayPal payout accounts must be linked via the verified\n\"Log in with PayPal\" flow — raw phone/email adds are rejected. Not\nretroactive: already-linked accounts remain payable."
+          },
+          "maxActiveAccounts": {
+            "type": "number",
+            "format": "double"
           },
           "blockPayerReuseAcrossCustomers": {
             "type": "boolean",
@@ -24775,6 +25055,12 @@
             "type": "string"
           },
           "attioDealRecordId": {
+            "type": "string"
+          },
+          "vertical": {
+            "type": "string"
+          },
+          "subVertical": {
             "type": "string"
           },
           "crmSyncedAt": {
@@ -30398,9 +30684,6 @@
       "IPaymentCardInfo": {
         "type": "object",
         "properties": {
-          "destinationCountry": {
-            "$ref": "#/components/schemas/Country"
-          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -31476,16 +31759,6 @@
         ],
         "title": "ISubscriptionPlanStringMerchant"
       },
-      "SubscriptionInterval": {
-        "type": "string",
-        "enum": [
-          "Daily",
-          "Weekly",
-          "Monthly",
-          "Yearly"
-        ],
-        "title": "SubscriptionInterval"
-      },
       "Blockchain.SOLANA": {
         "type": "string",
         "enum": [
@@ -32430,9 +32703,6 @@
       "IPaymentStringCardInfo": {
         "type": "object",
         "properties": {
-          "destinationCountry": {
-            "$ref": "#/components/schemas/Country"
-          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -35900,9 +36170,6 @@
               "$ref": "#/components/schemas/PaymentListResponseCardInfoSecureTransactionItems"
             }
           },
-          "destinationCountry": {
-            "$ref": "#/components/schemas/Country"
-          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -38095,9 +38362,6 @@
       "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfo": {
         "type": "object",
         "properties": {
-          "destinationCountry": {
-            "$ref": "#/components/schemas/Country"
-          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -42148,9 +42412,6 @@
       "PaymentWithEnhancedResponseCardInfo": {
         "type": "object",
         "properties": {
-          "destinationCountry": {
-            "$ref": "#/components/schemas/Country"
-          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -50255,6 +50516,12 @@
           "attioDealRecordId": {
             "type": "string"
           },
+          "vertical": {
+            "type": "string"
+          },
+          "subVertical": {
+            "type": "string"
+          },
           "crmSyncedAt": {
             "type": "string",
             "format": "date-time"
@@ -50722,9 +50989,6 @@
       "IPaymentMongooseTypesObjectIdCardInfo": {
         "type": "object",
         "properties": {
-          "destinationCountry": {
-            "$ref": "#/components/schemas/Country"
-          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
