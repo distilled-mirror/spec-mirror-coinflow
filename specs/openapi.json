@@ -19319,6 +19319,14 @@
           "type": {
             "$ref": "#/components/schemas/CustomerVenmoAccountType"
           },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
           "vaulted": {
             "type": "boolean",
             "description": "Derived, not persisted: true when the account holds a Venmo vault token\nand the merchant has vaulting enabled — the frontend's signal to use the\none-click vaulted checkout."
@@ -21445,7 +21453,11 @@
           "savedCardCvvFailureLimit": {
             "type": "number",
             "format": "double",
-            "description": "CVV declines within 24h before a saved card is removed; unset means 1.\nValues above blockConfig.failedPaymentAttemptLimit need that raised too."
+            "description": "CVV mismatches within the window before a saved card is removed; 0 never\nremoves. Values above blockConfig.failedPaymentAttemptLimit need that\nraised too, or the customer is blocked first."
+          },
+          "savedCardCvvFailureWindowHours": {
+            "type": "number",
+            "format": "double"
           }
         },
         "required": [
@@ -22564,6 +22576,10 @@
           },
           "vaultingEnabled": {
             "type": "boolean"
+          },
+          "maxActiveAccounts": {
+            "type": "number",
+            "format": "double"
           }
         },
         "required": [
@@ -36788,6 +36804,14 @@
           },
           "type": {
             "$ref": "#/components/schemas/PickIVenmoExcludeKeyofIVenmoVendorDataType"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -45522,6 +45546,31 @@
         "description": "From T, pick a set of properties whose keys are in the union K",
         "title": "PaymentWebhookData3"
       },
+      "SavedCardStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "removed"
+        ],
+        "title": "SavedCardStatus"
+      },
+      "SavedCardDeclineState": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/SavedCardStatus"
+          },
+          "cvvAttemptsRemaining": {
+            "type": "number",
+            "format": "double",
+            "description": "Omitted when the merchant never removes saved cards after CVV declines."
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SavedCardDeclineState"
+      },
       "PaymentDeclinedWebhookData": {
         "type": "object",
         "properties": {
@@ -45667,6 +45716,9 @@
           },
           "threeDsAuthenticationStatus": {
             "$ref": "#/components/schemas/AuthenticationStatus"
+          },
+          "savedCard": {
+            "$ref": "#/components/schemas/SavedCardDeclineState"
           }
         },
         "required": [
@@ -45821,6 +45873,9 @@
           },
           "threeDsAuthenticationStatus": {
             "$ref": "#/components/schemas/AuthenticationStatus"
+          },
+          "savedCard": {
+            "$ref": "#/components/schemas/SavedCardDeclineState"
           },
           "customerId": {
             "type": "string"
