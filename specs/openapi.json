@@ -6252,7 +6252,7 @@
       "post": {
         "operationId": "merchant_PayoutFromDelegatedSettlementWallet",
         "summary": "Payout to a user via Coinflow Balance",
-        "description": "Payout a user from the Coinflow Balance.\nBy default, this endpoint waits for transaction confirmation before returning.\nSet waitForConfirmation to false to return immediately after queuing the transaction.",
+        "description": "Payout a user from the Coinflow Balance.",
         "tags": [
           "merchant"
         ],
@@ -21434,6 +21434,10 @@
           "debitOnly": {
             "type": "boolean"
           },
+          "blockPrepaid": {
+            "type": "boolean",
+            "description": "Declines cards whose BIN lookup funding type is prepaid; best effort, unknown funding passes."
+          },
           "refundFeeSettings": {
             "$ref": "#/components/schemas/RefundFeeSettings"
           },
@@ -22579,7 +22583,8 @@
           },
           "maxActiveAccounts": {
             "type": "number",
-            "format": "double"
+            "format": "double",
+            "description": "Most active Venmo accounts of each kind (with a phone, email-only) a customer can have while multiple accounts is on. Unset = no limit."
           }
         },
         "required": [
@@ -25642,6 +25647,12 @@
             },
             "description": "Active PayPal accounts, most recently linked first."
           },
+          "venmos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerVenmoAccount"
+            }
+          },
           "interacs": {
             "type": "array",
             "items": {
@@ -25666,6 +25677,7 @@
           "sepas",
           "fasterPayments",
           "paypals",
+          "venmos",
           "interacs"
         ],
         "description": "From T, pick a set of properties whose keys are in the union K",
@@ -28506,6 +28518,9 @@
           },
           "refundFeeSettings": {
             "$ref": "#/components/schemas/RefundFeeSettings"
+          },
+          "blockPrepaid": {
+            "type": "boolean"
           },
           "debitOnly": {
             "type": "boolean"
@@ -48707,10 +48722,6 @@
             "type": "string",
             "description": "The Merchant generated userId for the user."
           },
-          "waitForConfirmation": {
-            "type": "boolean",
-            "description": "If true (default), the API will wait for transaction confirmation before returning.\nIf false, the transaction will be queued for processing and the API will return immediately with just the signature."
-          },
           "idempotencyKey": {
             "type": "string",
             "description": "Client generates an idempotency key, which is a unique key that the server uses to recognize subsequent retries of\nthe same request. How you create unique keys is up to you, but we suggest using V4 UUIDs, or another random string\nwith enough entropy to avoid collisions."
@@ -53353,6 +53364,13 @@
           "venmo": {
             "$ref": "#/components/schemas/Pick_IVenmo.Exclude_keyofIVenmo.vendorData__"
           },
+          "venmos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pick_IVenmo.Exclude_keyofIVenmo.vendorData__"
+            },
+            "description": "Active Venmo accounts, most recently linked first."
+          },
           "paypal": {
             "$ref": "#/components/schemas/Pick_IPayPal.Exclude_keyofIPayPal.vendorData__"
           },
@@ -53393,6 +53411,10 @@
           "canAddPaypal": {
             "type": "boolean",
             "description": "Linking another PayPal account adds it alongside `paypals`. False while\nPayPal multiple accounts is off (a new link replaces the current account)\nor the withdrawer is at the active-account limit."
+          },
+          "canAddVenmo": {
+            "type": "boolean",
+            "description": "Linking another Venmo account adds it alongside `venmos`. False while\nVenmo multiple accounts is off (a new link replaces the current account)\nor the withdrawer is at the active-account limit."
           }
         },
         "required": [
@@ -53414,13 +53436,15 @@
           "pixes",
           "efts",
           "localBankAccounts",
+          "venmos",
           "paypals",
           "mobiles",
           "p2cAvailable",
           "applePayAvailable",
           "bankCurrencyOptions",
           "freeWithdrawSpeeds",
-          "canAddPaypal"
+          "canAddPaypal",
+          "canAddVenmo"
         ],
         "title": "IWithdrawerWithAccounts"
       },
@@ -54047,7 +54071,7 @@
           "permit",
           "transferWithAuthorization"
         ],
-        "description": "How the user authorizes a gasless EVM withdrawal:\n- `permit` (default): an EIP-2612 Permit for Coinflow's memo contract.\n- `transferWithAuthorization`: USDC's own EIP-3009 TransferWithAuthorization, sent straight to\n  Coinflow's settlement wallet. USDC only; any other token gets a `permit` message.",
+        "description": "How the user authorizes an EVM withdrawal:\n- `permit` (default): an EIP-2612 Permit for Coinflow's memo contract.\n- `transferWithAuthorization`: USDC's own EIP-3009 TransferWithAuthorization, sent straight to\n  Coinflow's settlement wallet. USDC only; any other token gets a `permit` message. Coinflow\n  sends it through `/withdraw/evm/transaction`, or `/withdraw/transaction` returns it for the\n  user's wallet to send. Repeating that request returns the same transaction, so a wallet that\n  didn't send it can try again.",
         "title": "EvmWithdrawAuthorizationType"
       },
       "GetWithdrawMessageBody": {
