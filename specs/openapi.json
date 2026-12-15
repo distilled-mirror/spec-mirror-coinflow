@@ -9659,7 +9659,7 @@
       "post": {
         "operationId": "withdraw_GetEvmMessage",
         "summary": "Get Message (EVM USDC/SBC/EuroE only)",
-        "description": "Gets any messages to be signed by the user. Pass the signature as\n`evmTransferAuthorizationData.data` in the body of the\n`/api/withdraw/evm/transaction` endpoint.\n\nSet `authorizationType` to `transferWithAuthorization` to withdraw USDC with USDC's\nown EIP-3009 authorization instead of a Permit. The response then also has\n`transferAuthorization`: send it back unchanged as\n`evmTransferAuthorizationData.transferAuthorization`. You still get a Permit,\nwithout `transferAuthorization`, for any other token, on a chain where Coinflow\nhasn't enabled it yet, and while one of the wallet's Permit withdrawals may still\nland, so handle both responses.\n\nA 409 means one of the wallet's earlier authorizations may still land. Its message\nsays when to try again, at most about 16 minutes later.\n\nThis is only necessary for EVM chains.",
+        "description": "Gets any messages to be signed by the user. Pass the signature as\n`evmTransferAuthorizationData.data` in the body of the\n`/api/withdraw/evm/transaction` endpoint.\n\nSet `authorizationType` to `transferWithAuthorization` to withdraw USDC with USDC's\nown EIP-3009 authorization instead of a Permit. The response then also has\n`transferAuthorization`: send it back unchanged as\n`evmTransferAuthorizationData.transferAuthorization`. You still get a Permit,\nwithout `transferAuthorization`, for any other token, on a chain where Coinflow\nhasn't enabled it yet, for a `selfSent` request when Coinflow hasn't enabled\nself-sent withdrawals for you yet, and while one of the wallet's Permit withdrawals\nmay still land, so handle both responses.\n\nSet `selfSent` when the user's wallet will send the transaction that\n`/api/withdraw/transaction` returns.\n\nA 409 means one of the wallet's earlier authorizations may still land. Its message\nsays when to try again, at most about 16 minutes later.\n\nThis is only necessary for EVM chains.",
         "tags": [
           "withdraw"
         ],
@@ -18225,6 +18225,10 @@
           },
           "reference": {
             "type": "string"
+          },
+          "exactPayeeDetails": {
+            "type": "boolean",
+            "description": "The payer must use this account holder name and reference exactly, or the deposit is held."
           }
         },
         "required": [
@@ -20323,6 +20327,7 @@
           "Sub-merchant RFI Sent",
           "Sub-merchant RFI Submitted",
           "Sub-merchant Bank Account Rejected",
+          "Sub-merchant Requirements Changed",
           "Withdraw Pending",
           "Withdraw Success",
           "Withdraw Failure",
@@ -20368,7 +20373,14 @@
           "Unknown Wire Payment Reconciled",
           "Unknown Wire Payment Returned",
           "Config Method Status Changed",
-          "Config Fee Changed"
+          "Config Fee Changed",
+          "Invoice Issued",
+          "Invoice Reopened",
+          "Invoice Reissued",
+          "Invoice Paid",
+          "Invoice Payment Failed",
+          "Invoice Voided",
+          "Invoice Written Off"
         ],
         "title": "WebhookEventType"
       },
@@ -21349,6 +21361,10 @@
             "type": "number",
             "format": "double"
           },
+          "individualNameMatchThreshold": {
+            "type": "number",
+            "format": "double"
+          },
           "verificationSettings": {
             "$ref": "#/components/schemas/CardSettingsVerificationSettings"
           },
@@ -21755,6 +21771,7 @@
         "enum": [
           "merge",
           "ivy",
+          "conduit",
           "mock"
         ],
         "title": "IbanProcessor"
@@ -24086,6 +24103,10 @@
           },
           "accountNumber": {
             "type": "string"
+          },
+          "accountHolderName": {
+            "type": "string",
+            "description": "Beneficiary name payers must use for Confirmation of Payee to match."
           }
         },
         "required": [
@@ -25521,6 +25542,14 @@
           },
           "type": {
             "$ref": "#/components/schemas/PickIInteracExcludeKeyofIInteracVendorDataType"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -28573,6 +28602,10 @@
           "verificationSettings": {
             "$ref": "#/components/schemas/ExternalMerchantResponseCardSettingsVerificationSettings"
           },
+          "individualNameMatchThreshold": {
+            "type": "number",
+            "format": "double"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -30208,6 +30241,15 @@
         ],
         "title": "SessionInfo"
       },
+      "NameMatchFailedCheck": {
+        "type": "string",
+        "enum": [
+          "fullName",
+          "firstName",
+          "lastName"
+        ],
+        "title": "NameMatchFailedCheck"
+      },
       "PanType": {
         "type": "string",
         "enum": [
@@ -30715,6 +30757,21 @@
       "IPaymentCardInfo": {
         "type": "object",
         "properties": {
+          "nameMatchFailedCheck": {
+            "$ref": "#/components/schemas/NameMatchFailedCheck"
+          },
+          "individualNameMatchThreshold": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchLastNameScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchFirstNameScore": {
+            "type": "number",
+            "format": "double"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -30973,6 +31030,44 @@
         ],
         "title": "IPaymentPixInfo"
       },
+      "ConduitDepositDetails": {
+        "type": "object",
+        "properties": {
+          "rail": {
+            "type": "string"
+          },
+          "senderName": {
+            "type": "string"
+          },
+          "senderSortCode": {
+            "type": "string"
+          },
+          "senderAccountLast4": {
+            "type": "string"
+          },
+          "rawReference": {
+            "type": "string",
+            "description": "The reference as the payer's bank sent it."
+          },
+          "sent": {
+            "$ref": "#/components/schemas/CurrencyCents"
+          },
+          "credited": {
+            "$ref": "#/components/schemas/CurrencyCents"
+          },
+          "fee": {
+            "$ref": "#/components/schemas/CurrencyCents"
+          }
+        },
+        "required": [
+          "rail",
+          "sent",
+          "credited",
+          "fee"
+        ],
+        "description": "The Conduit deposit that paid an IBAN payment.",
+        "title": "ConduitDepositDetails"
+      },
       "FailedIbanAttempt": {
         "type": "object",
         "properties": {
@@ -31009,6 +31104,9 @@
       "IPaymentIbanInfo": {
         "type": "object",
         "properties": {
+          "conduitDeposit": {
+            "$ref": "#/components/schemas/ConduitDepositDetails"
+          },
           "reference": {
             "type": "string"
           },
@@ -32734,6 +32832,21 @@
       "IPaymentStringCardInfo": {
         "type": "object",
         "properties": {
+          "nameMatchFailedCheck": {
+            "$ref": "#/components/schemas/NameMatchFailedCheck"
+          },
+          "individualNameMatchThreshold": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchLastNameScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchFirstNameScore": {
+            "type": "number",
+            "format": "double"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -32952,6 +33065,9 @@
       "IPaymentStringIbanInfo": {
         "type": "object",
         "properties": {
+          "conduitDeposit": {
+            "$ref": "#/components/schemas/ConduitDepositDetails"
+          },
           "reference": {
             "type": "string"
           },
@@ -36201,6 +36317,21 @@
               "$ref": "#/components/schemas/PaymentListResponseCardInfoSecureTransactionItems"
             }
           },
+          "nameMatchFailedCheck": {
+            "$ref": "#/components/schemas/NameMatchFailedCheck"
+          },
+          "individualNameMatchThreshold": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchLastNameScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchFirstNameScore": {
+            "type": "number",
+            "format": "double"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -37674,6 +37805,15 @@
         ],
         "title": "PickIWithdrawExcludeKeyofIWithdrawProviderMerchant"
       },
+      "WithdrawSpeedChangeReason": {
+        "type": "string",
+        "enum": [
+          "account_not_rtp_eligible",
+          "amount_over_same_day_limit"
+        ],
+        "description": "Why a payout is sent at a slower speed than the one requested.",
+        "title": "WithdrawSpeedChangeReason"
+      },
       "IWithdrawManualFailAudit": {
         "type": "object",
         "properties": {
@@ -37834,6 +37974,12 @@
           },
           "speed": {
             "$ref": "#/components/schemas/WithdrawSpeed"
+          },
+          "requestedSpeed": {
+            "$ref": "#/components/schemas/WithdrawSpeed"
+          },
+          "speedChangeReason": {
+            "$ref": "#/components/schemas/WithdrawSpeedChangeReason"
           },
           "returnTransaction": {
             "type": "string"
@@ -38401,6 +38547,21 @@
       "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfo": {
         "type": "object",
         "properties": {
+          "nameMatchFailedCheck": {
+            "$ref": "#/components/schemas/NameMatchFailedCheck"
+          },
+          "individualNameMatchThreshold": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchLastNameScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchFirstNameScore": {
+            "type": "number",
+            "format": "double"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -40656,6 +40817,10 @@
             "type": "number",
             "format": "double"
           },
+          "responseMaxBytes": {
+            "type": "number",
+            "format": "double"
+          },
           "responsePageLimit": {
             "type": [
               "number",
@@ -40679,6 +40844,7 @@
           "responded",
           "createdAt",
           "updatedAt",
+          "responseMaxBytes",
           "responsePageLimit",
           "shouldFight"
         ],
@@ -41098,6 +41264,12 @@
           },
           "localEstimate": {
             "$ref": "#/components/schemas/LocalPayoutEstimate"
+          },
+          "effectiveSpeed": {
+            "$ref": "#/components/schemas/WithdrawSpeed"
+          },
+          "speedChangeReason": {
+            "$ref": "#/components/schemas/WithdrawSpeedChangeReason"
           }
         },
         "required": [
@@ -41188,6 +41360,15 @@
           },
           "merchantFees": {
             "$ref": "#/components/schemas/CurrencyCents"
+          },
+          "effectiveSpeed": {
+            "$ref": "#/components/schemas/WithdrawSpeed"
+          },
+          "requestedSpeed": {
+            "$ref": "#/components/schemas/WithdrawSpeed"
+          },
+          "speedChangeReason": {
+            "$ref": "#/components/schemas/WithdrawSpeedChangeReason"
           }
         },
         "required": [
@@ -41208,7 +41389,9 @@
           "quote",
           "totalMerchantDebit",
           "userPayout",
-          "merchantFees"
+          "merchantFees",
+          "effectiveSpeed",
+          "requestedSpeed"
         ],
         "title": "DelegatedPayoutQuote"
       },
@@ -42451,6 +42634,21 @@
       "PaymentWithEnhancedResponseCardInfo": {
         "type": "object",
         "properties": {
+          "nameMatchFailedCheck": {
+            "$ref": "#/components/schemas/NameMatchFailedCheck"
+          },
+          "individualNameMatchThreshold": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchLastNameScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchFirstNameScore": {
+            "type": "number",
+            "format": "double"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -45097,7 +45295,8 @@
           "KYC",
           "Withdraw",
           "Marketplace",
-          "Configuration"
+          "Configuration",
+          "Invoice"
         ],
         "title": "WebhookCategory"
       },
@@ -46776,6 +46975,11 @@
           "rfiId": {
             "type": "string",
             "description": "Only on {@link WebhookEventType.SubMerchantRfiSent} and {@link WebhookEventType.SubMerchantRfiSubmitted}."
+          },
+          "requirementsRevision": {
+            "type": "number",
+            "format": "double",
+            "description": "Only on {@link WebhookEventType.SubMerchantRequirementsChanged}. The `requirementsRevision` `GET /onboarding` returns."
           }
         },
         "required": [
@@ -47594,6 +47798,172 @@
         "description": "Payload for {@link WebhookEventType.ConfigMethodStatusChanged} and\n{@link WebhookEventType.ConfigFeeChanged}. A single audited save is delivered\nas one batch of `changes`.",
         "title": "ConfigChangeWebhookData"
       },
+      "AccruingInvoiceStatus": {
+        "type": "string",
+        "enum": [
+          "Accruing",
+          "Open",
+          "Invoiced",
+          "Voided",
+          "WrittenOff",
+          "Paid"
+        ],
+        "title": "AccruingInvoiceStatus"
+      },
+      "InvoiceWebhookDataBillingPeriod": {
+        "type": "object",
+        "properties": {
+          "end": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "end",
+          "start"
+        ],
+        "title": "InvoiceWebhookDataBillingPeriod"
+      },
+      "AccruingInvoiceWriteOffClassification": {
+        "type": "string",
+        "enum": [
+          "BadDebt",
+          "Courtesy",
+          "BillingError",
+          "Dispute",
+          "Other"
+        ],
+        "title": "AccruingInvoiceWriteOffClassification"
+      },
+      "InvoicePaymentFailureCode": {
+        "type": "string",
+        "enum": [
+          "InsufficientBalance",
+          "InsufficientAllowance",
+          "NotDelegated",
+          "NoTokenAccount",
+          "TransferFailed"
+        ],
+        "title": "InvoicePaymentFailureCode"
+      },
+      "InvoicePaymentFailure": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/InvoicePaymentFailureCode"
+          },
+          "message": {
+            "type": "string"
+          },
+          "availableCents": {
+            "type": "number",
+            "format": "double"
+          },
+          "requiredCents": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "InvoicePaymentFailure"
+      },
+      "InvoiceWebhookData": {
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "type": "string",
+            "description": "Reference printed on the invoice email, e.g. `INV-3F9A1C2B`."
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccruingInvoiceStatus"
+          },
+          "merchantId": {
+            "type": "string"
+          },
+          "parentMerchantId": {
+            "type": "string",
+            "description": "Set when the invoice belongs to a sub-merchant."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "billingPeriod": {
+            "$ref": "#/components/schemas/InvoiceWebhookDataBillingPeriod"
+          },
+          "issuedAt": {
+            "type": "string",
+            "description": "When the current issue of the invoice was sent; absent while reopened."
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "Absent while reopened. Overdue from the following UTC day."
+          },
+          "totalCents": {
+            "type": "number",
+            "format": "double",
+            "description": "Amount billed as last issued, after credits and rebates."
+          },
+          "amountPaidCents": {
+            "type": "number",
+            "format": "double"
+          },
+          "creditsCents": {
+            "type": "number",
+            "format": "double",
+            "description": "Credits applied to this invoice, as a positive amount."
+          },
+          "rebatesCents": {
+            "type": "number",
+            "format": "double",
+            "description": "Fee rebates netted off this invoice's payment fees, as a positive amount."
+          },
+          "carriedForwardCents": {
+            "type": "number",
+            "format": "double",
+            "description": "Credit left over when this invoice was issued below zero, moved to the next invoice."
+          },
+          "paidAt": {
+            "type": "string"
+          },
+          "voidedAt": {
+            "type": "string"
+          },
+          "voidReason": {
+            "type": "string"
+          },
+          "writtenOffAt": {
+            "type": "string"
+          },
+          "writeOffClassification": {
+            "$ref": "#/components/schemas/AccruingInvoiceWriteOffClassification"
+          },
+          "failure": {
+            "$ref": "#/components/schemas/InvoicePaymentFailure"
+          }
+        },
+        "required": [
+          "invoiceId",
+          "invoiceNumber",
+          "status",
+          "merchantId",
+          "currency",
+          "billingPeriod",
+          "amountPaidCents",
+          "creditsCents",
+          "rebatesCents",
+          "carriedForwardCents"
+        ],
+        "description": "Payload for every {@link InvoiceWebhookEvent}: a snapshot of the invoice\nCoinflow billed the merchant, as of the event. Amounts are USD cents.",
+        "title": "InvoiceWebhookData"
+      },
       "WebhookData": {
         "oneOf": [
           {
@@ -47685,6 +48055,9 @@
           },
           {
             "$ref": "#/components/schemas/ConfigChangeWebhookData"
+          },
+          {
+            "$ref": "#/components/schemas/InvoiceWebhookData"
           }
         ],
         "title": "WebhookData"
@@ -48375,6 +48748,12 @@
           "speed": {
             "$ref": "#/components/schemas/WithdrawSpeed"
           },
+          "requestedSpeed": {
+            "$ref": "#/components/schemas/WithdrawSpeed"
+          },
+          "speedChangeReason": {
+            "$ref": "#/components/schemas/WithdrawSpeedChangeReason"
+          },
           "returnTransaction": {
             "type": "string"
           },
@@ -48752,10 +49131,17 @@
           },
           "effectiveSpeed": {
             "$ref": "#/components/schemas/WithdrawSpeed"
+          },
+          "requestedSpeed": {
+            "$ref": "#/components/schemas/WithdrawSpeed"
+          },
+          "speedChangeReason": {
+            "$ref": "#/components/schemas/WithdrawSpeedChangeReason"
           }
         },
         "required": [
-          "effectiveSpeed"
+          "effectiveSpeed",
+          "requestedSpeed"
         ],
         "title": "DelegatedPayoutResponse"
       },
@@ -48818,6 +49204,15 @@
               "type": "string"
             },
             "description": "The transactions to be signed by the user and sent to the blockchain.\n\nSolana - Transactions are base58 encoded. You can reconstruct them by calling `Transaction.from(base58.decode(transaction))`\nEvm - Transactions are JSON stringified. You can reconstruct them by calling `JSON.parse(transaction)`"
+          },
+          "effectiveSpeed": {
+            "$ref": "#/components/schemas/WithdrawSpeed"
+          },
+          "requestedSpeed": {
+            "$ref": "#/components/schemas/WithdrawSpeed"
+          },
+          "speedChangeReason": {
+            "$ref": "#/components/schemas/WithdrawSpeedChangeReason"
           }
         },
         "required": [
@@ -51055,6 +51450,21 @@
       "IPaymentMongooseTypesObjectIdCardInfo": {
         "type": "object",
         "properties": {
+          "nameMatchFailedCheck": {
+            "$ref": "#/components/schemas/NameMatchFailedCheck"
+          },
+          "individualNameMatchThreshold": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchLastNameScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchFirstNameScore": {
+            "type": "number",
+            "format": "double"
+          },
           "nameMatchThreshold": {
             "type": "number",
             "format": "double"
@@ -51273,6 +51683,9 @@
       "IPaymentMongooseTypesObjectIdIbanInfo": {
         "type": "object",
         "properties": {
+          "conduitDeposit": {
+            "$ref": "#/components/schemas/ConduitDepositDetails"
+          },
           "reference": {
             "type": "string"
           },
@@ -54089,6 +54502,10 @@
           },
           "authorizationType": {
             "$ref": "#/components/schemas/EvmWithdrawAuthorizationType"
+          },
+          "selfSent": {
+            "type": "boolean",
+            "description": "Set when the user's wallet will send the transaction `/withdraw/transaction` returns. A\nrequest for `transferWithAuthorization` may then get a `permit` message, so handle both."
           }
         },
         "required": [
