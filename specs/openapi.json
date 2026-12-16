@@ -6121,7 +6121,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/IWithdrawer"
+                    "$ref": "#/components/schemas/WithMerchantRef_IWithdrawer_mongoose.Types.ObjectId__"
                   }
                 }
               }
@@ -8186,7 +8186,7 @@
       "patch": {
         "operationId": "subMerchant_UpdateSubmerchant",
         "summary": "Update Submerchant",
-        "description": "Update a sub-merchant's pre-filled onboarding application. Only the\nfields in the body change; `websiteUrls` and `developmentUrls` replace\nthe whole list. Fails with 409 once the sub-merchant has submitted its\napplication.",
+        "description": "Update a sub-merchant's pre-filled onboarding application. Only the\nfields in the body change; `websiteUrls` and `developmentUrls` replace\nthe whole list. Fails with 409 once the sub-merchant has submitted its\napplication, unless the body only sets `settlementWallet`.",
         "tags": [
           "subMerchant"
         ],
@@ -8242,7 +8242,7 @@
             }
           },
           "409": {
-            "description": "The sub-merchant has already submitted its application",
+            "description": "The sub-merchant has already submitted its application, or `settlementWallet` was sent and the sub-merchant is approved or already has a settlement wallet",
             "content": {
               "application/json": {
                 "schema": {
@@ -8256,7 +8256,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/IsvSubmerchantFields"
+                "$ref": "#/components/schemas/PatchSubmerchantBody"
               }
             }
           }
@@ -8283,6 +8283,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SubMerchant_GetOnboardingToken_Response_200"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      }
+    },
+    "/submerchant/{submerchantId}/profile": {
+      "get": {
+        "operationId": "subMerchant_GetSubmerchantProfile",
+        "summary": "Get Submerchant Profile",
+        "description": "Get one of your sub-merchant's onboarding profile as a list of fields.\nEach field has its stable `slug`, its definition, its saved value, whether\nit's currently visible and required (and the conditions that decide\nthat), and the policies on it. Retired fields aren't included. Reading\nthe profile never changes it.\n\nOnly sub-merchants on the global onboarding application have a profile.",
+        "tags": [
+          "subMerchant"
+        ],
+        "parameters": [
+          {
+            "name": "submerchantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmerchantProfileResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Submerchant Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSubmerchantProfileRequestNotFoundError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The sub-merchant is not on the global onboarding application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSubmerchantProfileRequestConflictError"
                 }
               }
             }
@@ -12535,74 +12592,6 @@
         ],
         "title": "TokenRedeem"
       },
-      "DecentRedeemType": {
-        "type": "string",
-        "enum": [
-          "decent"
-        ],
-        "title": "DecentRedeemType"
-      },
-      "DecentRedeemCost": {
-        "type": "object",
-        "properties": {
-          "isNative": {
-            "type": "boolean",
-            "description": "Whether or not the token is the native token for the chain (ex: Ethereum - ETH, Polygon - POL).\nIf native dstToken should be the 0 address (0x00...)"
-          },
-          "amount": {
-            "type": "string",
-            "description": "This is the raw amount of the token\nex: 50000000000000n"
-          }
-        },
-        "required": [
-          "isNative",
-          "amount"
-        ],
-        "description": "Amount of the token on the destination chain you will be receiving",
-        "title": "DecentRedeemCost"
-      },
-      "DecentRedeem": {
-        "type": "object",
-        "properties": {
-          "waitForHash": {
-            "type": "boolean",
-            "description": "Whether the UI should wait\nfor the transaction to be sent and\nthe hash to be returned."
-          },
-          "type": {
-            "$ref": "#/components/schemas/DecentRedeemType"
-          },
-          "dstChainId": {
-            "type": "number",
-            "format": "double",
-            "description": "ID of the destination chain you will be using\nFind your chain ID here: https://chainlist.org/"
-          },
-          "dstToken": {
-            "type": "string",
-            "description": "Address on that chain of the token you will be receiving"
-          },
-          "contractAddress": {
-            "type": "string",
-            "description": "The contract address which will be called on the destination chain"
-          },
-          "contractData": {
-            "type": "string"
-          },
-          "cost": {
-            "$ref": "#/components/schemas/DecentRedeemCost",
-            "description": "Amount of the token on the destination chain you will be receiving"
-          }
-        },
-        "required": [
-          "type",
-          "dstChainId",
-          "dstToken",
-          "contractAddress",
-          "contractData",
-          "cost"
-        ],
-        "description": "If your contract exists on a chain supported by Decent, pass this object in order to call it.",
-        "title": "DecentRedeem"
-      },
       "EvmTransactionData": {
         "oneOf": [
           {
@@ -12619,9 +12608,6 @@
           },
           {
             "$ref": "#/components/schemas/TokenRedeem"
-          },
-          {
-            "$ref": "#/components/schemas/DecentRedeem"
           }
         ],
         "description": "(EVM only) if you want to execute an EVM transaction on a successful purchase, you can pass a transaction request here.\n\nGas fees for the transaction will be automatically calculated and added to the total charged to the customer. Optionally the merchant can opt to pay for these gas fees.",
@@ -19923,6 +19909,24 @@
         ],
         "title": "StableCoin"
       },
+      "SettlementWalletIsvAttestation": {
+        "type": "object",
+        "properties": {
+          "merchantId": {
+            "type": "string"
+          },
+          "attestedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "merchantId",
+          "attestedAt"
+        ],
+        "description": "The parent ISV's claim that it controls a settlement wallet it set for its sub-merchant.",
+        "title": "SettlementWalletIsvAttestation"
+      },
       "DirectVendorSettlement": {
         "type": "string",
         "enum": [
@@ -19991,6 +19995,9 @@
           },
           "tempo": {
             "type": "string"
+          },
+          "isvAttestation": {
+            "$ref": "#/components/schemas/SettlementWalletIsvAttestation"
           },
           "directVendor": {
             "$ref": "#/components/schemas/DirectVendorSettlement"
@@ -20250,6 +20257,10 @@
             "type": "boolean"
           },
           "applicationSubmittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "applicationReopenedAt": {
             "type": "string",
             "format": "date-time"
           },
@@ -36469,6 +36480,9 @@
           "userLocation": {
             "$ref": "#/components/schemas/PaymentListResponseUserLocation"
           },
+          "signature": {
+            "type": "string"
+          },
           "error": {
             "type": "string"
           },
@@ -36510,9 +36524,6 @@
           },
           "sessionInfo": {
             "$ref": "#/components/schemas/PaymentListResponseSessionInfo"
-          },
-          "signature": {
-            "type": "string"
           },
           "velocityDate": {
             "type": "string",
@@ -40539,6 +40550,9 @@
           "userLocation": {
             "$ref": "#/components/schemas/PickPaymentResponseExcludeKeyofPaymentResponseMerchantUserLocation"
           },
+          "signature": {
+            "type": "string"
+          },
           "error": {
             "type": "string"
           },
@@ -40583,9 +40597,6 @@
           },
           "sessionInfo": {
             "$ref": "#/components/schemas/PickPaymentResponseExcludeKeyofPaymentResponseMerchantSessionInfo"
-          },
-          "signature": {
-            "type": "string"
           },
           "velocityDate": {
             "type": "string",
@@ -45136,6 +45147,9 @@
           "userLocation": {
             "$ref": "#/components/schemas/PaymentWithEnhancedResponseUserLocation"
           },
+          "signature": {
+            "type": "string"
+          },
           "error": {
             "type": "string"
           },
@@ -45177,9 +45191,6 @@
           },
           "sessionInfo": {
             "$ref": "#/components/schemas/PaymentWithEnhancedResponseSessionInfo"
-          },
-          "signature": {
-            "type": "string"
           },
           "velocityDate": {
             "type": "string",
@@ -46321,6 +46332,9 @@
           "id": {
             "type": "string"
           },
+          "signature": {
+            "type": "string"
+          },
           "cardToken": {
             "type": "string"
           },
@@ -46380,9 +46394,6 @@
           },
           "invoicedRebate": {
             "$ref": "#/components/schemas/Cents"
-          },
-          "signature": {
-            "type": "string"
           },
           "networkTransactionId": {
             "type": "string"
@@ -46450,6 +46461,7 @@
           "gasFees",
           "fxFees",
           "id",
+          "signature",
           "webhookInfo",
           "subtotal",
           "chargebackProtectionFees",
@@ -46467,7 +46479,6 @@
           "invoicedNetworkFees",
           "rebate",
           "invoicedRebate",
-          "signature",
           "avsResponseCode",
           "cvvResponseCode",
           "presentmentTotals",
@@ -48849,89 +48860,39 @@
         ],
         "title": "WithdrawTypeFilter"
       },
-      "IWithdrawerMerchant": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "$ref": "#/components/schemas/IMerchant_string_"
-          }
-        ],
-        "title": "IWithdrawerMerchant"
+      "mongoose.Types.ObjectId": {
+        "type": "string",
+        "title": "mongoose.Types.ObjectId"
       },
-      "IWithdrawer": {
+      "Pick_IMerchant_mongoose.Types.ObjectId_._id-or-merchantId_": {
         "type": "object",
         "properties": {
+          "merchantId": {
+            "type": "string"
+          },
           "_id": {
-            "type": "string"
-          },
-          "wallet": {
-            "type": "string"
-          },
-          "blockchain": {
-            "$ref": "#/components/schemas/Blockchain"
-          },
-          "wallets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IWallet"
-            },
-            "deprecated": true
-          },
-          "email": {
-            "type": "string"
-          },
-          "availability": {
-            "$ref": "#/components/schemas/IAvailability"
-          },
-          "currency": {
-            "$ref": "#/components/schemas/Currency"
-          },
-          "originalCurrency": {
-            "$ref": "#/components/schemas/WithdrawCurrency"
-          },
-          "merchant": {
-            "$ref": "#/components/schemas/IWithdrawerMerchant"
-          },
-          "verification": {
-            "$ref": "#/components/schemas/Verification"
-          },
-          "riskScoreOverride": {
-            "type": "boolean"
-          },
-          "country": {
-            "type": "string"
-          },
-          "geoBlockOverride": {
-            "$ref": "#/components/schemas/IGeoBlockOverride"
-          },
-          "blockCardReuseExempt": {
-            "type": "boolean",
-            "description": "When true, this withdrawer is exempt from the merchant\n`banDuplicateAccounts` re-use check, so it may add an account that another\nwithdrawer already uses without being blocked (423 `PAYMENT_METHOD_IN_USE`)."
-          },
-          "duplicateIdentityExempt": {
-            "type": "boolean",
-            "description": "When true, the merchant's `duplicateWithdrawerPolicy` never blocks this\nwithdrawer for sharing a verified identity with another withdrawer. It\nstill counts as a match when checking other withdrawers."
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/components/schemas/mongoose.Types.ObjectId"
           }
         },
         "required": [
-          "_id",
-          "wallet",
-          "blockchain",
-          "email",
-          "availability",
-          "currency",
-          "merchant",
-          "verification",
-          "riskScoreOverride",
-          "country"
+          "merchantId",
+          "_id"
         ],
-        "title": "IWithdrawer"
+        "description": "From T, pick a set of properties whose keys are in the union K",
+        "title": "Pick_IMerchant_mongoose.Types.ObjectId_._id-or-merchantId_"
+      },
+      "WithMerchantRef_IWithdrawer_mongoose.Types.ObjectId__": {
+        "type": "object",
+        "properties": {
+          "merchant": {
+            "$ref": "#/components/schemas/Pick_IMerchant_mongoose.Types.ObjectId_._id-or-merchantId_"
+          }
+        },
+        "required": [
+          "merchant"
+        ],
+        "description": "From T, pick a set of properties whose keys are in the union K",
+        "title": "WithMerchantRef_IWithdrawer_mongoose.Types.ObjectId__"
       },
       "PassiveDepositAddressListItemStatus": {
         "type": "string",
@@ -49302,6 +49263,90 @@
           "email"
         ],
         "title": "ManagedAccountRequest"
+      },
+      "IWithdrawerMerchant": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/components/schemas/IMerchant_string_"
+          }
+        ],
+        "title": "IWithdrawerMerchant"
+      },
+      "IWithdrawer": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string"
+          },
+          "wallet": {
+            "type": "string"
+          },
+          "blockchain": {
+            "$ref": "#/components/schemas/Blockchain"
+          },
+          "wallets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IWallet"
+            },
+            "deprecated": true
+          },
+          "email": {
+            "type": "string"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/IAvailability"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "originalCurrency": {
+            "$ref": "#/components/schemas/WithdrawCurrency"
+          },
+          "merchant": {
+            "$ref": "#/components/schemas/IWithdrawerMerchant"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/Verification"
+          },
+          "riskScoreOverride": {
+            "type": "boolean"
+          },
+          "country": {
+            "type": "string"
+          },
+          "geoBlockOverride": {
+            "$ref": "#/components/schemas/IGeoBlockOverride"
+          },
+          "blockCardReuseExempt": {
+            "type": "boolean",
+            "description": "When true, this withdrawer is exempt from the merchant\n`banDuplicateAccounts` re-use check, so it may add an account that another\nwithdrawer already uses without being blocked (423 `PAYMENT_METHOD_IN_USE`)."
+          },
+          "duplicateIdentityExempt": {
+            "type": "boolean",
+            "description": "When true, the merchant's `duplicateWithdrawerPolicy` never blocks this\nwithdrawer for sharing a verified identity with another withdrawer. It\nstill counts as a match when checking other withdrawers."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "_id",
+          "wallet",
+          "blockchain",
+          "email",
+          "availability",
+          "currency",
+          "merchant",
+          "verification",
+          "riskScoreOverride",
+          "country"
+        ],
+        "title": "IWithdrawer"
       },
       "EmbeddedGroup": {
         "type": "object",
@@ -49817,6 +49862,10 @@
           },
           "questions": {
             "$ref": "#/components/schemas/OnboardingQuestionsSummary"
+          },
+          "applicationReopenedAt": {
+            "type": "string",
+            "description": "ISO time, while staff have reopened the submitted application for edits."
           }
         },
         "required": [
@@ -50170,10 +50219,6 @@
         ],
         "title": "Refund_RetryRefund_Response_200"
       },
-      "mongoose.Types.ObjectId": {
-        "type": "string",
-        "title": "mongoose.Types.ObjectId"
-      },
       "IMerchantMongooseTypesObjectIdWithdrawFees": {
         "type": "object",
         "properties": {
@@ -50335,6 +50380,9 @@
           },
           "tempo": {
             "type": "string"
+          },
+          "isvAttestation": {
+            "$ref": "#/components/schemas/SettlementWalletIsvAttestation"
           },
           "directVendor": {
             "$ref": "#/components/schemas/DirectVendorSettlement"
@@ -52611,6 +52659,7 @@
           "gameOfSkillChance",
           "healthcareWellness",
           "nonProfit",
+          "predictionMarkets",
           "professionalServices",
           "remittance",
           "retailEcommerce",
@@ -52623,6 +52672,29 @@
           "other"
         ],
         "title": "Industry"
+      },
+      "IsvSettlementWallet": {
+        "type": "object",
+        "properties": {
+          "blockchain": {
+            "$ref": "#/components/schemas/Blockchain"
+          },
+          "address": {
+            "type": "string",
+            "description": "On Solana, a wallet address or a USDC token account."
+          },
+          "attested": {
+            "type": "boolean",
+            "description": "Must be `true`: you confirm that you control this wallet."
+          }
+        },
+        "required": [
+          "blockchain",
+          "address",
+          "attested"
+        ],
+        "description": "A settlement wallet your platform provides for the sub-merchant. Accepted\nonly when Coinflow has enabled ISV-provided settlement wallets for your\naccount, on the chains enabled for it. It can be set once and can't be\nchanged through the API afterwards.",
+        "title": "IsvSettlementWallet"
       },
       "CreateSubmerchantBody": {
         "type": "object",
@@ -52695,6 +52767,9 @@
           "email": {
             "type": "string",
             "description": "The sub-merchant account owner's email. Must not already be in use."
+          },
+          "settlementWallet": {
+            "$ref": "#/components/schemas/IsvSettlementWallet"
           }
         },
         "required": [
@@ -52719,6 +52794,22 @@
           "message"
         ],
         "title": "SubmerchantFieldWarning"
+      },
+      "IsvSettlementWalletResponse": {
+        "type": "object",
+        "properties": {
+          "blockchain": {
+            "$ref": "#/components/schemas/Blockchain"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "blockchain",
+          "address"
+        ],
+        "title": "IsvSettlementWalletResponse"
       },
       "CreateSubmerchantResponse": {
         "type": "object",
@@ -52802,6 +52893,9 @@
             },
             "description": "Values that were accepted but not shown to the sub-merchant, for example\na field that isn't part of its onboarding application or a pay-in method\nthat isn't supported. Left out when there are none."
           },
+          "settlementWallet": {
+            "$ref": "#/components/schemas/IsvSettlementWalletResponse"
+          },
           "email": {
             "type": "string"
           },
@@ -52862,7 +52956,410 @@
         ],
         "title": "SubMerchant_GetOnboardingToken_Response_200"
       },
-      "IsvSubmerchantFields": {
+      "MerchantProfileFieldType": {
+        "type": "string",
+        "enum": [
+          "text",
+          "longText",
+          "email",
+          "phone",
+          "phoneCountryCode",
+          "url",
+          "urlList",
+          "singleSelect",
+          "multiSelect",
+          "country",
+          "geoDistribution",
+          "money",
+          "boolean",
+          "date"
+        ],
+        "title": "MerchantProfileFieldType"
+      },
+      "MerchantProfileSection": {
+        "type": "string",
+        "enum": [
+          "basicBusinessInfo",
+          "businessInfo",
+          "productSelections",
+          "paymentHistory"
+        ],
+        "title": "MerchantProfileSection"
+      },
+      "MerchantProfileFieldOption": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "retired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "MerchantProfileFieldOption"
+      },
+      "MoneyAmountResponseCurrency": {
+        "type": "string",
+        "enum": [
+          "usd"
+        ],
+        "title": "MoneyAmountResponseCurrency"
+      },
+      "MoneyAmountResponse": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "$ref": "#/components/schemas/MoneyAmountResponseCurrency"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "currency",
+          "amount"
+        ],
+        "title": "MoneyAmountResponse"
+      },
+      "EndUserGeoDistributionEntryResponse": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string"
+          },
+          "percentage": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "region",
+          "percentage"
+        ],
+        "title": "EndUserGeoDistributionEntryResponse"
+      },
+      "MerchantProfileFieldValue6": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EndUserGeoDistributionEntryResponse"
+        },
+        "title": "MerchantProfileFieldValue6"
+      },
+      "CurrentRunway": {
+        "type": "string",
+        "enum": [
+          "< 6 months",
+          "6 - 12 months",
+          "13 - 18 months",
+          ">18 months/profitable"
+        ],
+        "title": "CurrentRunway"
+      },
+      "HistoricalChargebackRate": {
+        "type": "string",
+        "enum": [
+          "<0.25%",
+          " 0.25% - 0.5%",
+          "0.51% - 0.9%",
+          ">0.9%"
+        ],
+        "title": "HistoricalChargebackRate"
+      },
+      "HistoricalPaymentBehaviorResponse": {
+        "type": "object",
+        "properties": {
+          "acceptedPaymentsBefore": {
+            "type": "boolean"
+          },
+          "currentRunway": {
+            "$ref": "#/components/schemas/CurrentRunway"
+          },
+          "historicalChargebackRate": {
+            "$ref": "#/components/schemas/HistoricalChargebackRate"
+          },
+          "averageDollarValueChargeback": {
+            "$ref": "#/components/schemas/MoneyAmountResponse"
+          },
+          "paymentProcessingAgreementTerminated": {
+            "type": "boolean"
+          },
+          "terminationDate": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "acceptedPaymentsBefore"
+        ],
+        "title": "HistoricalPaymentBehaviorResponse"
+      },
+      "MerchantProfileFieldValue": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number",
+            "format": "double"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string",
+            "format": "date-time"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/schemas/MoneyAmountResponse"
+          },
+          {
+            "$ref": "#/components/schemas/MerchantProfileFieldValue6"
+          },
+          {
+            "$ref": "#/components/schemas/HistoricalPaymentBehaviorResponse"
+          }
+        ],
+        "title": "MerchantProfileFieldValue"
+      },
+      "MerchantProfileFieldConditionOperator.Includes": {
+        "type": "string",
+        "enum": [
+          "includes"
+        ],
+        "title": "MerchantProfileFieldConditionOperator.Includes"
+      },
+      "MerchantProfileFieldIncludesCondition": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "operator": {
+            "$ref": "#/components/schemas/MerchantProfileFieldConditionOperator.Includes"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "operator",
+          "value"
+        ],
+        "title": "MerchantProfileFieldIncludesCondition"
+      },
+      "MerchantProfileFieldConditionOperator.Equals": {
+        "type": "string",
+        "enum": [
+          "equals"
+        ],
+        "title": "MerchantProfileFieldConditionOperator.Equals"
+      },
+      "MerchantProfileFieldEqualsCondition": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "operator": {
+            "$ref": "#/components/schemas/MerchantProfileFieldConditionOperator.Equals"
+          },
+          "value": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "field",
+          "operator",
+          "value"
+        ],
+        "title": "MerchantProfileFieldEqualsCondition"
+      },
+      "MerchantProfileFieldCondition": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/MerchantProfileFieldIncludesCondition"
+          },
+          {
+            "$ref": "#/components/schemas/MerchantProfileFieldEqualsCondition"
+          }
+        ],
+        "title": "MerchantProfileFieldCondition"
+      },
+      "OnboardingFieldPolicySetter": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "isv"
+        ],
+        "title": "OnboardingFieldPolicySetter"
+      },
+      "OnboardingFieldPolicyLevel": {
+        "type": "string",
+        "enum": [
+          "restricted",
+          "locked",
+          "concealed"
+        ],
+        "title": "OnboardingFieldPolicyLevel"
+      },
+      "SubmerchantProfileFieldPolicy": {
+        "type": "object",
+        "properties": {
+          "setBy": {
+            "$ref": "#/components/schemas/OnboardingFieldPolicySetter"
+          },
+          "level": {
+            "$ref": "#/components/schemas/OnboardingFieldPolicyLevel"
+          },
+          "allowedOptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only with `restricted`: the options this party allows."
+          }
+        },
+        "required": [
+          "setBy",
+          "level"
+        ],
+        "title": "SubmerchantProfileFieldPolicy"
+      },
+      "SubmerchantProfileField": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "Stable public identifier. Never changes meaning, type or value shape."
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/MerchantProfileFieldType"
+          },
+          "section": {
+            "$ref": "#/components/schemas/MerchantProfileSection"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MerchantProfileFieldOption"
+            },
+            "description": "The options the sub-merchant can pick, after every policy's restrictions."
+          },
+          "maxItems": {
+            "type": "number",
+            "format": "double"
+          },
+          "value": {
+            "$ref": "#/components/schemas/MerchantProfileFieldValue"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Whether an answer is required right now, given the saved answers."
+          },
+          "requiredWhen": {
+            "$ref": "#/components/schemas/MerchantProfileFieldCondition"
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Whether the field is shown right now, given the saved answers."
+          },
+          "visibleWhen": {
+            "$ref": "#/components/schemas/MerchantProfileFieldCondition"
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Whether a policy, on this field or one it depends on, stops it from being changed."
+          },
+          "policies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmerchantProfileFieldPolicy"
+            },
+            "description": "The policies on this field, at most one set by Coinflow (`admin`) and one by you (`isv`)."
+          }
+        },
+        "required": [
+          "slug",
+          "label",
+          "type",
+          "section",
+          "required",
+          "visible",
+          "locked",
+          "policies"
+        ],
+        "title": "SubmerchantProfileField"
+      },
+      "SubmerchantProfileResponse": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmerchantProfileField"
+            }
+          },
+          "submitted": {
+            "type": "boolean",
+            "description": "Whether the sub-merchant has submitted its onboarding profile."
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "fields",
+          "submitted"
+        ],
+        "title": "SubmerchantProfileResponse"
+      },
+      "GetSubmerchantProfileRequestNotFoundError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "msg"
+        ],
+        "title": "GetSubmerchantProfileRequestNotFoundError"
+      },
+      "GetSubmerchantProfileRequestConflictError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "msg"
+        ],
+        "title": "GetSubmerchantProfileRequestConflictError"
+      },
+      "PatchSubmerchantBody": {
         "type": "object",
         "properties": {
           "dba": {
@@ -52925,9 +53422,12 @@
           "endUserJurisdictions": {
             "type": "string",
             "description": "Comma-separated regions the sub-merchant's customers are in, for example `US,EU,UK`."
+          },
+          "settlementWallet": {
+            "$ref": "#/components/schemas/IsvSettlementWallet"
           }
         },
-        "title": "IsvSubmerchantFields"
+        "title": "PatchSubmerchantBody"
       },
       "PatchSubmerchantResponse": {
         "type": "object",
@@ -53010,6 +53510,9 @@
               "$ref": "#/components/schemas/SubmerchantFieldWarning"
             },
             "description": "Values that were accepted but not shown to the sub-merchant, for example\na field that isn't part of its onboarding application or a pay-in method\nthat isn't supported. Left out when there are none."
+          },
+          "settlementWallet": {
+            "$ref": "#/components/schemas/IsvSettlementWalletResponse"
           },
           "merchantId": {
             "type": "string"
