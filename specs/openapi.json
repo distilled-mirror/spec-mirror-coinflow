@@ -8350,6 +8350,157 @@
             "merchant": []
           }
         ]
+      },
+      "patch": {
+        "operationId": "subMerchant_UpdateSubmerchantProfile",
+        "summary": "Update Submerchant Profile",
+        "description": "Save answers to one of your sub-merchant's onboarding profile, by field\n`slug`, without submitting it. Only the fields you send change. The\nsub-merchant sees your answers pre-filled and can still change them; the\nlast write wins.\n\nEach value is checked against its field's type and options. Unknown and\nretired slugs are ignored and listed in `warnings`. When an answer hides\nanother field, that field's value is cleared and listed in `warnings`.\nFields that Coinflow has locked or concealed, and options it doesn't\nallow, can't be changed. Your own policies don't apply to you.\n\nOnly sub-merchants on the global onboarding application have a profile.",
+        "tags": [
+          "subMerchant"
+        ],
+        "parameters": [
+          {
+            "name": "submerchantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmerchantProfileUpdateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A value failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateSubmerchantProfileRequestBadRequestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A field is locked or concealed by Coinflow, or a value is not one of its allowed options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateSubmerchantProfileRequestForbiddenError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Submerchant Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateSubmerchantProfileRequestNotFoundError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The profile has already been submitted, or the sub-merchant is not on the global onboarding application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateSubmerchantProfileRequestConflictError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmerchantProfileUpdateBody"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      }
+    },
+    "/submerchant/{submerchantId}/profile/submit": {
+      "post": {
+        "operationId": "subMerchant_SubmitSubmerchantProfile",
+        "summary": "Submit Submerchant Profile",
+        "description": "Submit one of your sub-merchant's onboarding profiles with the answers\nsaved on it. This completes the Profile step exactly as if the\nsub-merchant had submitted it from onboarding: Coinflow works out what\nthe sub-merchant needs next (question modules, corporate structure and\nverification) and returns its onboarding with the resulting steps. It\ndoesn't submit the application for review.\n\nEvery required field that's currently shown needs an answer. If any is\nmissing, nothing is submitted and `missingFields` lists their slugs.\n\nOnly sub-merchants on the global onboarding application have a profile.",
+        "tags": [
+          "subMerchant"
+        ],
+        "parameters": [
+          {
+            "name": "submerchantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmerchantProfileSubmitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Required fields are missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmerchantProfileMissingFieldsError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Submerchant Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitSubmerchantProfileRequestNotFoundError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The profile has already been submitted, or the sub-merchant is not on the global onboarding application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitSubmerchantProfileRequestConflictError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
       }
     },
     "/subscription/{merchantId}/subscribers/{subscriptionId}": {
@@ -20547,6 +20698,41 @@
         ],
         "title": "NuveiV1MerchantArgs"
       },
+      "NatWestNamedMid": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "mcc": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "currencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Currency"
+            }
+          }
+        },
+        "required": [
+          "entityId",
+          "name",
+          "enabled"
+        ],
+        "title": "NatWestNamedMid"
+      },
       "CrbEnvironment": {
         "type": "string",
         "enum": [
@@ -21397,6 +21583,12 @@
           "nuveiV1MerchantArgs": {
             "$ref": "#/components/schemas/NuveiV1MerchantArgs"
           },
+          "natWestAdditionalMids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NatWestNamedMid"
+            }
+          },
           "crbMerchantArgs": {
             "$ref": "#/components/schemas/CrbMerchantSettings"
           },
@@ -21441,6 +21633,10 @@
           },
           "mitSettings": {
             "$ref": "#/components/schemas/CardOnFileSettings"
+          },
+          "storedCardOrchestration": {
+            "type": "boolean",
+            "description": "Unset follows the StoredCardOrchestrationAllMerchants runtime config."
           },
           "blockCardReuseAcrossCustomers": {
             "type": "boolean",
@@ -24062,6 +24258,10 @@
           "rollingAccountNumber": {
             "type": "string",
             "description": "the Braid rolling account number"
+          },
+          "achCompanyName": {
+            "type": "string",
+            "description": "ACH \"From\" name set on the Braid business (max 16 chars). Unset means\nBraid uses the business name."
           }
         },
         "required": [
@@ -30621,6 +30821,15 @@
         ],
         "title": "OrchestrationFailedAttempt"
       },
+      "StoredCredentialSent": {
+        "type": "string",
+        "enum": [
+          "processor",
+          "network",
+          "none"
+        ],
+        "title": "StoredCredentialSent"
+      },
       "OrchestrationInfo": {
         "type": "object",
         "properties": {
@@ -30656,6 +30865,9 @@
             "items": {
               "$ref": "#/components/schemas/OrchestrationFailedAttempt"
             }
+          },
+          "storedCredentialSent": {
+            "$ref": "#/components/schemas/StoredCredentialSent"
           }
         },
         "title": "OrchestrationInfo"
@@ -45615,6 +45827,49 @@
         ],
         "title": "PaymentWebhookData"
       },
+      "WebhookBillingAddress": {
+        "type": "object",
+        "properties": {
+          "streetAddress": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "zip": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          }
+        },
+        "title": "WebhookBillingAddress"
+      },
+      "WebhookBinInfo": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "description": "Issuing country ISO code."
+          },
+          "funding": {
+            "$ref": "#/components/schemas/Funding"
+          },
+          "segment": {
+            "$ref": "#/components/schemas/Segment"
+          },
+          "product": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          }
+        },
+        "title": "WebhookBinInfo"
+      },
       "PaymentWebhookData3": {
         "type": "object",
         "properties": {
@@ -45735,6 +45990,15 @@
           },
           "settlementTotals": {
             "$ref": "#/components/schemas/WebhookTotalsBreakdown"
+          },
+          "cardholderName": {
+            "type": "string"
+          },
+          "billingAddress": {
+            "$ref": "#/components/schemas/WebhookBillingAddress"
+          },
+          "binInfo": {
+            "$ref": "#/components/schemas/WebhookBinInfo"
           },
           "customerId": {
             "type": "string"
@@ -45927,6 +46191,15 @@
           "settlementTotals": {
             "$ref": "#/components/schemas/WebhookTotalsBreakdown"
           },
+          "cardholderName": {
+            "type": "string"
+          },
+          "billingAddress": {
+            "$ref": "#/components/schemas/WebhookBillingAddress"
+          },
+          "binInfo": {
+            "$ref": "#/components/schemas/WebhookBinInfo"
+          },
           "declineCode": {
             "type": "string"
           },
@@ -46102,6 +46375,15 @@
           "savedCard": {
             "$ref": "#/components/schemas/SavedCardDeclineState"
           },
+          "cardholderName": {
+            "type": "string"
+          },
+          "billingAddress": {
+            "$ref": "#/components/schemas/WebhookBillingAddress"
+          },
+          "binInfo": {
+            "$ref": "#/components/schemas/WebhookBinInfo"
+          },
           "customerId": {
             "type": "string"
           }
@@ -46137,6 +46419,9 @@
           "declineCode",
           "declineDescription",
           "threeDsAuthenticationStatus",
+          "cardholderName",
+          "billingAddress",
+          "binInfo",
           "customerId"
         ],
         "description": "From T, pick a set of properties whose keys are in the union K",
@@ -46272,6 +46557,15 @@
           },
           "settlementTotals": {
             "$ref": "#/components/schemas/WebhookTotalsBreakdown"
+          },
+          "cardholderName": {
+            "type": "string"
+          },
+          "billingAddress": {
+            "$ref": "#/components/schemas/WebhookBillingAddress"
+          },
+          "binInfo": {
+            "$ref": "#/components/schemas/WebhookBinInfo"
           },
           "signature": {
             "type": "string"
@@ -46444,6 +46738,15 @@
           "threeDsAuthenticationStatus": {
             "$ref": "#/components/schemas/AuthenticationStatus"
           },
+          "cardholderName": {
+            "type": "string"
+          },
+          "billingAddress": {
+            "$ref": "#/components/schemas/WebhookBillingAddress"
+          },
+          "binInfo": {
+            "$ref": "#/components/schemas/WebhookBinInfo"
+          },
           "velocityHold": {
             "type": "boolean"
           },
@@ -46484,6 +46787,9 @@
           "presentmentTotals",
           "settlementTotals",
           "threeDsAuthenticationStatus",
+          "cardholderName",
+          "billingAddress",
+          "binInfo",
           "rawCustomerId",
           "customerId"
         ],
@@ -49764,7 +50070,8 @@
       "OnboardingCompletionMethod": {
         "type": "string",
         "enum": [
-          "embed"
+          "embed",
+          "api"
         ],
         "title": "OnboardingCompletionMethod"
       },
@@ -53189,6 +53496,36 @@
         ],
         "title": "MerchantProfileFieldEqualsCondition"
       },
+      "MerchantProfileFieldConditionOperator.IncludesAny": {
+        "type": "string",
+        "enum": [
+          "includes_any"
+        ],
+        "title": "MerchantProfileFieldConditionOperator.IncludesAny"
+      },
+      "MerchantProfileFieldIncludesAnyCondition": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "operator": {
+            "$ref": "#/components/schemas/MerchantProfileFieldConditionOperator.IncludesAny"
+          },
+          "value": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "field",
+          "operator",
+          "value"
+        ],
+        "title": "MerchantProfileFieldIncludesAnyCondition"
+      },
       "MerchantProfileFieldCondition": {
         "oneOf": [
           {
@@ -53196,6 +53533,9 @@
           },
           {
             "$ref": "#/components/schemas/MerchantProfileFieldEqualsCondition"
+          },
+          {
+            "$ref": "#/components/schemas/MerchantProfileFieldIncludesAnyCondition"
           }
         ],
         "title": "MerchantProfileFieldCondition"
@@ -53358,6 +53698,78 @@
           "msg"
         ],
         "title": "GetSubmerchantProfileRequestConflictError"
+      },
+      "SubmerchantProfileSubmitResponse": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmerchantProfileField"
+            }
+          },
+          "submitted": {
+            "type": "boolean",
+            "description": "Whether the sub-merchant has submitted its onboarding profile."
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "onboarding": {
+            "$ref": "#/components/schemas/OnboardingSummary"
+          }
+        },
+        "required": [
+          "fields",
+          "submitted",
+          "onboarding"
+        ],
+        "title": "SubmerchantProfileSubmitResponse"
+      },
+      "SubmerchantProfileMissingFieldsError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          },
+          "missingFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Slugs of every required, visible field without a valid answer."
+          }
+        },
+        "required": [
+          "msg",
+          "missingFields"
+        ],
+        "title": "SubmerchantProfileMissingFieldsError"
+      },
+      "SubmitSubmerchantProfileRequestNotFoundError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "msg"
+        ],
+        "title": "SubmitSubmerchantProfileRequestNotFoundError"
+      },
+      "SubmitSubmerchantProfileRequestConflictError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "msg"
+        ],
+        "title": "SubmitSubmerchantProfileRequestConflictError"
       },
       "PatchSubmerchantBody": {
         "type": "object",
@@ -53570,6 +53982,104 @@
           "msg"
         ],
         "title": "UpdateSubmerchantRequestConflictError"
+      },
+      "SubmerchantProfileUpdateBodyFields": {
+        "type": "object",
+        "properties": {},
+        "description": "Answers keyed by field slug. Fields left out keep their saved answer;\n`null` clears one. `business_phone` takes an E.164 number, or only the\nnumber's digits to keep the saved country code.",
+        "title": "SubmerchantProfileUpdateBodyFields"
+      },
+      "SubmerchantProfileUpdateBody": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "$ref": "#/components/schemas/SubmerchantProfileUpdateBodyFields",
+            "description": "Answers keyed by field slug. Fields left out keep their saved answer;\n`null` clears one. `business_phone` takes an E.164 number, or only the\nnumber's digits to keep the saved country code."
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "title": "SubmerchantProfileUpdateBody"
+      },
+      "SubmerchantProfileUpdateResponse": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmerchantProfileField"
+            }
+          },
+          "submitted": {
+            "type": "boolean",
+            "description": "Whether the sub-merchant has submitted its onboarding profile."
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmerchantFieldWarning"
+            },
+            "description": "Slugs that were ignored because they're unknown or retired, and fields\nthat were cleared because an answer hid them."
+          }
+        },
+        "required": [
+          "fields",
+          "submitted"
+        ],
+        "title": "SubmerchantProfileUpdateResponse"
+      },
+      "UpdateSubmerchantProfileRequestBadRequestError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "msg"
+        ],
+        "title": "UpdateSubmerchantProfileRequestBadRequestError"
+      },
+      "UpdateSubmerchantProfileRequestForbiddenError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "msg"
+        ],
+        "title": "UpdateSubmerchantProfileRequestForbiddenError"
+      },
+      "UpdateSubmerchantProfileRequestNotFoundError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "msg"
+        ],
+        "title": "UpdateSubmerchantProfileRequestNotFoundError"
+      },
+      "UpdateSubmerchantProfileRequestConflictError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "msg"
+        ],
+        "title": "UpdateSubmerchantProfileRequestConflictError"
       },
       "SubscriptionAchSetup": {
         "type": "object",
@@ -54300,6 +54810,13 @@
           "interac": {
             "$ref": "#/components/schemas/Pick_IInterac.Exclude_keyofIInterac.vendorData__"
           },
+          "interacs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pick_IInterac.Exclude_keyofIInterac.vendorData__"
+            },
+            "description": "Active Interac accounts, most recently linked first."
+          },
           "mobiles": {
             "type": "array",
             "items": {
@@ -54331,6 +54848,10 @@
           "canAddVenmo": {
             "type": "boolean",
             "description": "Linking another Venmo account adds it alongside `venmos`. False while\nVenmo multiple accounts is off (a new link replaces the current account)\nor the withdrawer is at the active-account limit."
+          },
+          "canAddInterac": {
+            "type": "boolean",
+            "description": "Linking another Interac account adds it alongside `interacs`. False while\nInterac multiple accounts is off (a new link replaces the current account)\nor the withdrawer is at the active-account limit."
           }
         },
         "required": [
@@ -54354,13 +54875,15 @@
           "localBankAccounts",
           "venmos",
           "paypals",
+          "interacs",
           "mobiles",
           "p2cAvailable",
           "applePayAvailable",
           "bankCurrencyOptions",
           "freeWithdrawSpeeds",
           "canAddPaypal",
-          "canAddVenmo"
+          "canAddVenmo",
+          "canAddInterac"
         ],
         "title": "IWithdrawerWithAccounts"
       },
