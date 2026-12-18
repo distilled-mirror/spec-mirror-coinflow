@@ -2861,7 +2861,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "userId": []
           }
         ]
       }
@@ -3755,7 +3755,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "sessionKey": []
           }
         ]
       }
@@ -4550,9 +4550,6 @@
                   },
                   "brand": {
                     "$ref": "#/components/schemas/MerchantBrandSettings"
-                  },
-                  "enforceJwt": {
-                    "type": "boolean"
                   },
                   "cryptoPayinSettings": {
                     "$ref": "#/components/schemas/Pick_CryptoPayInSettings.customerEmailNotifications-or-merchantEmailNotifications_"
@@ -7559,7 +7556,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "sessionKey": []
           }
         ]
       }
@@ -7617,7 +7614,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "sessionKey": []
           }
         ]
       }
@@ -7673,7 +7670,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "sessionKey": []
           }
         ]
       }
@@ -7729,7 +7726,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "sessionKey": []
           }
         ]
       }
@@ -7817,7 +7814,7 @@
         },
         "security": [
           {
-            "admin": []
+            "merchant": []
           }
         ]
       }
@@ -7853,7 +7850,7 @@
         },
         "security": [
           {
-            "admin": []
+            "merchant": []
           }
         ]
       }
@@ -7892,7 +7889,7 @@
         },
         "security": [
           {
-            "admin": []
+            "merchant": []
           }
         ]
       }
@@ -7928,7 +7925,7 @@
         },
         "security": [
           {
-            "admin": []
+            "merchant": []
           }
         ]
       }
@@ -8354,7 +8351,7 @@
       "patch": {
         "operationId": "subMerchant_UpdateSubmerchantProfile",
         "summary": "Update Submerchant Profile",
-        "description": "Save answers to one of your sub-merchant's onboarding profile, by field\n`slug`, without submitting it. Only the fields you send change. The\nsub-merchant sees your answers pre-filled and can still change them; the\nlast write wins.\n\nEach value is checked against its field's type and options. Unknown and\nretired slugs are ignored and listed in `warnings`. When an answer hides\nanother field, that field's value is cleared and listed in `warnings`.\nFields that Coinflow has locked or concealed, and options it doesn't\nallow, can't be changed. Your own policies don't apply to you.\n\nOnly sub-merchants on the global onboarding application have a profile.",
+        "description": "Save answers to one of your sub-merchant's onboarding profile, by field\n`slug`, without submitting it. Only the fields you send change. The\nsub-merchant sees your answers pre-filled and can still change them; the\nlast write wins.\n\nEach value is checked against its field's type and options. Unknown and\nretired slugs are ignored and listed in `warnings`. When an answer hides\nanother field, that field's value is cleared and listed in `warnings`.\nFields that Coinflow has locked or concealed, and options it doesn't\nallow, can't be changed. Your own policies don't apply to you.\n\nSend `policies` to set, change or remove your own policy on any active\nfield of this sub-merchant: restrict its options, lock it or conceal it.\nA policy can only be stricter than Coinflow's on the same field, and can\nonly narrow the options Coinflow allows. Locking or concealing needs the\nfield to have a value, saved or sent in `fields`. The sub-merchant's\nonboarding reflects the change the next time it loads.\n\nOnly sub-merchants on the global onboarding application have a profile.",
         "tags": [
           "subMerchant"
         ],
@@ -8380,7 +8377,7 @@
             }
           },
           "400": {
-            "description": "A value failed validation",
+            "description": "A value failed validation, or a policy is invalid or less strict than Coinflow's",
             "content": {
               "application/json": {
                 "schema": {
@@ -9407,7 +9404,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "sessionKey": []
           }
         ]
       }
@@ -9858,7 +9855,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "userId": []
           }
         ]
       }
@@ -9894,7 +9891,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "sessionKey": []
           }
         ]
       }
@@ -9979,7 +9976,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "userId": []
           }
         ]
       }
@@ -10064,7 +10061,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "userId": []
           }
         ]
       }
@@ -10112,7 +10109,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "userId": []
           }
         ]
       }
@@ -10340,7 +10337,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "userId": []
           }
         ]
       }
@@ -10587,7 +10584,7 @@
         },
         "security": [
           {
-            "wallet": []
+            "sessionKey": []
           }
         ]
       }
@@ -25271,9 +25268,6 @@
           "withdrawSettlementLocation": {
             "$ref": "#/components/schemas/SettlementLocations"
           },
-          "enforceJwt": {
-            "type": "boolean"
-          },
           "enforceCheckoutJwt": {
             "type": "boolean"
           },
@@ -25511,7 +25505,6 @@
           "refundBalanceLimit",
           "creditSeed",
           "withdrawSettlementLocation",
-          "enforceJwt",
           "interchangeFees"
         ],
         "title": "IMerchant_string_"
@@ -29681,9 +29674,6 @@
           "creditSeed": {
             "type": "string"
           },
-          "enforceJwt": {
-            "type": "boolean"
-          },
           "enforceCheckoutJwt": {
             "type": "boolean"
           },
@@ -29784,7 +29774,6 @@
           "requireAniCheck",
           "interacSettings",
           "creditSeed",
-          "enforceJwt",
           "interchangeFees"
         ],
         "title": "ExternalMerchantResponse"
@@ -30791,11 +30780,27 @@
         ],
         "title": "OrchestrationTraversalStep"
       },
+      "NatWestNamedMidTarget": {
+        "type": "string",
+        "title": "NatWestNamedMidTarget"
+      },
+      "RoutingTarget": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/PaymentProcessor"
+          },
+          {
+            "$ref": "#/components/schemas/NatWestNamedMidTarget"
+          }
+        ],
+        "description": "What an orchestration rule can route a payment to.",
+        "title": "RoutingTarget"
+      },
       "OrchestrationFailedAttempt": {
         "type": "object",
         "properties": {
           "processor": {
-            "$ref": "#/components/schemas/PaymentProcessor"
+            "$ref": "#/components/schemas/RoutingTarget"
           },
           "paymentId": {
             "type": "string"
@@ -30851,11 +30856,11 @@
           "processorList": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PaymentProcessor"
+              "$ref": "#/components/schemas/RoutingTarget"
             }
           },
           "successfulProcessor": {
-            "$ref": "#/components/schemas/PaymentProcessor"
+            "$ref": "#/components/schemas/RoutingTarget"
           },
           "usedFallback": {
             "type": "boolean"
@@ -51293,9 +51298,6 @@
           "withdrawSettlementLocation": {
             "$ref": "#/components/schemas/SettlementLocations"
           },
-          "enforceJwt": {
-            "type": "boolean"
-          },
           "enforceCheckoutJwt": {
             "type": "boolean"
           },
@@ -51533,7 +51535,6 @@
           "refundBalanceLimit",
           "creditSeed",
           "withdrawSettlementLocation",
-          "enforceJwt",
           "interchangeFees"
         ],
         "title": "IMerchant_mongoose.Types.ObjectId_"
@@ -53989,17 +53990,24 @@
         "description": "Answers keyed by field slug. Fields left out keep their saved answer;\n`null` clears one. `business_phone` takes an E.164 number, or only the\nnumber's digits to keep the saved country code.",
         "title": "SubmerchantProfileUpdateBodyFields"
       },
+      "SubmerchantProfileUpdateBodyPolicies": {
+        "type": "object",
+        "properties": {},
+        "description": "Your own policies, keyed by field slug, on any active field. Fields left\nout keep your saved policy; `null` removes it. A policy can only be\nstricter than Coinflow's on the same field, and allowed options can only\nnarrow Coinflow's. Locking or concealing a field needs it to have a value,\nsaved or sent in `fields`. Your policies never stop your own changes.",
+        "title": "SubmerchantProfileUpdateBodyPolicies"
+      },
       "SubmerchantProfileUpdateBody": {
         "type": "object",
         "properties": {
           "fields": {
             "$ref": "#/components/schemas/SubmerchantProfileUpdateBodyFields",
             "description": "Answers keyed by field slug. Fields left out keep their saved answer;\n`null` clears one. `business_phone` takes an E.164 number, or only the\nnumber's digits to keep the saved country code."
+          },
+          "policies": {
+            "$ref": "#/components/schemas/SubmerchantProfileUpdateBodyPolicies",
+            "description": "Your own policies, keyed by field slug, on any active field. Fields left\nout keep your saved policy; `null` removes it. A policy can only be\nstricter than Coinflow's on the same field, and allowed options can only\nnarrow Coinflow's. Locking or concealing a field needs it to have a value,\nsaved or sent in `fields`. Your policies never stop your own changes."
           }
         },
-        "required": [
-          "fields"
-        ],
         "title": "SubmerchantProfileUpdateBody"
       },
       "SubmerchantProfileUpdateResponse": {
@@ -54024,7 +54032,7 @@
             "items": {
               "$ref": "#/components/schemas/SubmerchantFieldWarning"
             },
-            "description": "Slugs that were ignored because they're unknown or retired, and fields\nthat were cleared because an answer hid them."
+            "description": "Slugs that were ignored because they're unknown or retired, and fields\nthat were cleared because an answer or one of your policies hid them."
           }
         },
         "required": [
@@ -56693,7 +56701,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "Authorization",
-        "description": "The API key of the merchant - see https://docs.coinflow.cash/api-reference/api-reference/authentication/get-session-key"
+        "description": "The API key of the merchant - see https://docs.coinflow.cash/guides/getting-started/account-setup"
       },
       "signedMessage": {
         "type": "apiKey",
@@ -56712,11 +56720,6 @@
         "in": "header",
         "name": "x-coinflow-auth-session-key",
         "description": "The session key generated for the end user - see https://docs.coinflow.cash/api-reference/api-reference/authentication/get-session-key"
-      },
-      "admin": {
-        "type": "apiKey",
-        "in": "header",
-        "name": "Authorization"
       },
       "embedSession": {
         "type": "apiKey",
