@@ -115,42 +115,6 @@
         ]
       }
     },
-    "/tokenize/extract-card": {
-      "post": {
-        "operationId": "cardTokenization_ExtractCard",
-        "summary": "Extract Card From Image",
-        "description": "Extract the card details from a photo of a physical card and tokenize them.\n\nThis allows a customer to take a photo of their credit/debit card and have\nthe card details auto-populated during checkout instead of typing them in\nmanually. The card is extracted and stored as a token in Coinflow's\nPCI-compliant vault, and the resulting token is returned so it can be used\nin the cards endpoint.\n\nIn order to gain access to this endpoint your company must have PCI-DSS\ncertification, and provide that to your Coinflow Integrations Representative.",
-        "tags": [
-          "cardTokenization"
-        ],
-        "responses": {
-          "200": {
-            "description": "Ok",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExtractCardResponse"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExtractCardRequest"
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "merchant": []
-          }
-        ]
-      }
-    },
     "/tokenize": {
       "post": {
         "operationId": "cardTokenization_Tokenize",
@@ -5350,7 +5314,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ICustomerWallet"
+                    "$ref": "#/components/schemas/CustomerResponse"
                   }
                 }
               }
@@ -6118,7 +6082,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/WithMerchantRef_IWithdrawer_mongoose.Types.ObjectId__"
+                    "$ref": "#/components/schemas/WithdrawerResponse"
                   }
                 }
               }
@@ -6816,7 +6780,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/IWithdrawer"
+                  "$ref": "#/components/schemas/WithdrawerResponse"
                 }
               }
             }
@@ -7470,7 +7434,7 @@
       "get": {
         "operationId": "onboarding_GetOnboarding",
         "summary": "Get Onboarding",
-        "description": "The sub-merchant's overall onboarding status and the steps that apply to\nit. Call with your API key and the `x-coinflow-submerchant-id` header.\n\nNew step keys, step statuses and onboarding statuses may be added at any\ntime: ignore steps you don't recognize and treat unknown statuses as\nstill in progress.",
+        "description": "The sub-merchant's overall onboarding status and the steps that apply to\nit, for the embedded onboarding session. With your API key, call\n`GET /submerchant/{submerchantId}/onboarding` instead.\n\nNew step keys, step statuses and onboarding statuses may be added at any\ntime: ignore steps you don't recognize and treat unknown statuses as\nstill in progress.",
         "tags": [
           "onboarding"
         ],
@@ -8026,7 +7990,7 @@
       "post": {
         "operationId": "subMerchant_CreateSubmerchant",
         "summary": "Create Submerchant",
-        "description": "Create a sub-merchant under your account and pre-fill its onboarding\napplication. `merchantId` and `email` become the sub-merchant's identity\nand account owner; every other field is optional and is shown to the\nsub-merchant pre-filled when it opens onboarding. Fields that don't\napply to the sub-merchant are accepted and kept, but not shown.\nUnknown fields are rejected.\n\nLimited to 30 sub-merchants per hour per API key.",
+        "description": "Create a sub-merchant under your account. `merchantId` and `email`\nbecome the sub-merchant's identity and account owner. To pre-fill its\nonboarding answers, call Update Submerchant Profile after creating it.\n\nLimited to 30 sub-merchants per hour per API key.",
         "tags": [
           "subMerchant"
         ],
@@ -8179,11 +8143,13 @@
             "merchant": []
           }
         ]
-      },
-      "patch": {
-        "operationId": "subMerchant_UpdateSubmerchant",
-        "summary": "Update Submerchant",
-        "description": "Update a sub-merchant's pre-filled onboarding application. Only the\nfields in the body change; `websiteUrls` and `developmentUrls` replace\nthe whole list. Fails with 409 once the sub-merchant has submitted its\napplication, unless the body only sets `settlementWallet`.",
+      }
+    },
+    "/submerchant/{submerchantId}/onboarding": {
+      "get": {
+        "operationId": "subMerchant_GetSubmerchantOnboarding",
+        "summary": "Get Submerchant Onboarding",
+        "description": "One of your sub-merchant's overall onboarding status and the steps that\napply to it. Don't send the `x-coinflow-submerchant-id` header on this\ncall: name the sub-merchant in the path.\n\nNew step keys, step statuses and onboarding statuses may be added at any\ntime: ignore steps you don't recognize and treat unknown statuses as\nstill in progress.",
         "tags": [
           "subMerchant"
         ],
@@ -8191,6 +8157,7 @@
           {
             "name": "submerchantId",
             "in": "path",
+            "description": "The sub-merchant whose onboarding to return.",
             "required": true,
             "schema": {
               "type": "string"
@@ -8203,27 +8170,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PatchSubmerchantResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "A field failed validation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpdateSubmerchantRequestBadRequestError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "A field is locked or a value is not one of its allowed options",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpdateSubmerchantRequestForbiddenError"
+                  "$ref": "#/components/schemas/OnboardingSummary"
                 }
               }
             }
@@ -8233,27 +8180,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UpdateSubmerchantRequestNotFoundError"
+                  "$ref": "#/components/schemas/GetSubmerchantOnboardingRequestNotFoundError"
                 }
-              }
-            }
-          },
-          "409": {
-            "description": "The sub-merchant has already submitted its application, or `settlementWallet` was sent and the sub-merchant is approved or already has a settlement wallet",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpdateSubmerchantRequestConflictError"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchSubmerchantBody"
               }
             }
           }
@@ -8296,7 +8224,7 @@
       "get": {
         "operationId": "subMerchant_GetSubmerchantProfile",
         "summary": "Get Submerchant Profile",
-        "description": "Get one of your sub-merchant's onboarding profile as a list of fields.\nEach field has its stable `slug`, its definition, its saved value, whether\nit's currently visible and required (and the conditions that decide\nthat), and the policies on it. Retired fields aren't included. Reading\nthe profile never changes it.\n\nOnly sub-merchants on the global onboarding application have a profile.",
+        "description": "Get one of your sub-merchant's onboarding profile as a list of fields.\nEach field has its stable `slug`, its definition, its saved value, whether\nit's currently visible and required (and the conditions that decide\nthat), and the policies on it. Retired fields aren't included. Reading\nthe profile never changes it.\n\nOnly sub-merchants on the global onboarding application have a profile;\nfor any other sub-merchant this returns a 409 with the code\n`submerchant_profile_unavailable`.",
         "tags": [
           "subMerchant"
         ],
@@ -8332,11 +8260,11 @@
             }
           },
           "409": {
-            "description": "The sub-merchant is not on the global onboarding application",
+            "description": "The sub-merchant is not on the global onboarding application (`submerchant_profile_unavailable`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GetSubmerchantProfileRequestConflictError"
+                  "$ref": "#/components/schemas/SubmerchantProfileConflictError"
                 }
               }
             }
@@ -8351,7 +8279,7 @@
       "patch": {
         "operationId": "subMerchant_UpdateSubmerchantProfile",
         "summary": "Update Submerchant Profile",
-        "description": "Save answers to one of your sub-merchant's onboarding profile, by field\n`slug`, without submitting it. Only the fields you send change. The\nsub-merchant sees your answers pre-filled and can still change them; the\nlast write wins.\n\nEach value is checked against its field's type and options. Unknown and\nretired slugs are ignored and listed in `warnings`. When an answer hides\nanother field, that field's value is cleared and listed in `warnings`.\nFields that Coinflow has locked or concealed, and options it doesn't\nallow, can't be changed. Your own policies don't apply to you.\n\nSend `policies` to set, change or remove your own policy on any active\nfield of this sub-merchant: restrict its options, lock it or conceal it.\nA policy can only be stricter than Coinflow's on the same field, and can\nonly narrow the options Coinflow allows. Locking or concealing needs the\nfield to have a value, saved or sent in `fields`. The sub-merchant's\nonboarding reflects the change the next time it loads.\n\nOnly sub-merchants on the global onboarding application have a profile.",
+        "description": "Save answers to one of your sub-merchant's onboarding profile, by field\n`slug`, without submitting it. Only the fields you send change. The\nsub-merchant sees your answers pre-filled and can still change them; the\nlast write wins.\n\nEach value is checked against its field's type and options. Unknown and\nretired slugs are ignored and listed in `warnings`. When an answer hides\nanother field, that field's value is cleared and listed in `warnings`.\nFields that Coinflow has locked or concealed, and options it doesn't\nallow, can't be changed. Your own policies don't apply to you.\n\nSend `policies` to set, change or remove your own policy on any active\nfield of this sub-merchant: restrict its options, lock it or conceal it.\nA policy can only be stricter than Coinflow's on the same field, and can\nonly narrow the options Coinflow allows. Locking or concealing needs the\nfield to have a value, saved or sent in `fields`. The sub-merchant's\nonboarding reflects the change the next time it loads.\n\nIf the request fails, `errors` lists each problem with its field's slug\nand a stable `code`, and nothing is saved. Every invalid value and policy\nis reported in one response; Coinflow's locks are checked after they're\nall valid.\n\nOnly sub-merchants on the global onboarding application have a profile;\nfor any other sub-merchant this returns a 409 with the code\n`submerchant_profile_unavailable`.",
         "tags": [
           "subMerchant"
         ],
@@ -8377,21 +8305,21 @@
             }
           },
           "400": {
-            "description": "A value failed validation, or a policy is invalid or less strict than Coinflow's",
+            "description": "Values failed validation (`invalid_value`, `option_not_allowed`), or policies are invalid (`invalid_policy`) or less strict than Coinflow's (`policy_less_strict`). Every failing value and policy is listed in `errors`.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UpdateSubmerchantProfileRequestBadRequestError"
+                  "$ref": "#/components/schemas/SubmerchantProfileErrorResponse"
                 }
               }
             }
           },
           "403": {
-            "description": "A field is locked or concealed by Coinflow, or a value is not one of its allowed options",
+            "description": "Fields are locked or concealed by Coinflow (`field_locked`), or values are not among the options Coinflow allows (`option_not_allowed`). Checked once every value and policy is valid.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UpdateSubmerchantProfileRequestForbiddenError"
+                  "$ref": "#/components/schemas/SubmerchantProfileErrorResponse"
                 }
               }
             }
@@ -8407,11 +8335,11 @@
             }
           },
           "409": {
-            "description": "The profile has already been submitted, or the sub-merchant is not on the global onboarding application",
+            "description": "The profile has already been submitted (`submerchant_profile_submitted`), or the sub-merchant is not on the global onboarding application (`submerchant_profile_unavailable`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UpdateSubmerchantProfileRequestConflictError"
+                  "$ref": "#/components/schemas/SubmerchantProfileConflictError"
                 }
               }
             }
@@ -8433,11 +8361,97 @@
         ]
       }
     },
+    "/submerchant/{submerchantId}/settlement-wallet": {
+      "put": {
+        "operationId": "subMerchant_SetSubmerchantSettlementWallet",
+        "summary": "Set Submerchant Settlement Wallet",
+        "description": "Set the settlement wallet your platform provides for one of your\nsub-merchants. The sub-merchant then skips the onboarding wallet step.\n\nThe wallet can be set once, and only before the sub-merchant is\napproved, even after it has submitted its application. It can't be\nchanged through the API afterwards; contact Coinflow to change it.\nSending the wallet that's already set succeeds without changing\nanything, so the request is safe to retry.\n\nRequires ISV-provided settlement wallets to be enabled for your account,\non the chain you send.",
+        "tags": [
+          "subMerchant"
+        ],
+        "parameters": [
+          {
+            "name": "submerchantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetSubmerchantSettlementWalletResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ISV-provided settlement wallets or the chain are not enabled for your account, or the address is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetSubmerchantSettlementWalletRequestBadRequestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The address failed screening",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetSubmerchantSettlementWalletRequestUnauthorizedError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Submerchant Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetSubmerchantSettlementWalletRequestNotFoundError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The sub-merchant is approved, or already has a different settlement wallet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetSubmerchantSettlementWalletRequestConflictError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsvSettlementWallet"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      }
+    },
     "/submerchant/{submerchantId}/profile/submit": {
       "post": {
         "operationId": "subMerchant_SubmitSubmerchantProfile",
         "summary": "Submit Submerchant Profile",
-        "description": "Submit one of your sub-merchant's onboarding profiles with the answers\nsaved on it. This completes the Profile step exactly as if the\nsub-merchant had submitted it from onboarding: Coinflow works out what\nthe sub-merchant needs next (question modules, corporate structure and\nverification) and returns its onboarding with the resulting steps. It\ndoesn't submit the application for review.\n\nEvery required field that's currently shown needs an answer. If any is\nmissing, nothing is submitted and `missingFields` lists their slugs.\n\nOnly sub-merchants on the global onboarding application have a profile.",
+        "description": "Submit one of your sub-merchant's onboarding profiles with the answers\nsaved on it. This completes the Profile step exactly as if the\nsub-merchant had submitted it from onboarding: Coinflow works out what\nthe sub-merchant needs next (question modules, corporate structure and\nverification) and returns its onboarding with the resulting steps. It\ndoesn't submit the application for review.\n\nEvery required field that's currently shown needs an answer. If any is\nmissing, nothing is submitted, `missingFields` lists their slugs and\n`errors` has a `missing_required_field` error for each.\n\nOnly sub-merchants on the global onboarding application have a profile;\nfor any other sub-merchant this returns a 409 with the code\n`submerchant_profile_unavailable`.",
         "tags": [
           "subMerchant"
         ],
@@ -8463,7 +8477,7 @@
             }
           },
           "400": {
-            "description": "Required fields are missing",
+            "description": "Required fields are missing (`missing_required_field`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8483,11 +8497,11 @@
             }
           },
           "409": {
-            "description": "The profile has already been submitted, or the sub-merchant is not on the global onboarding application",
+            "description": "The profile has already been submitted (`submerchant_profile_submitted`), or the sub-merchant is not on the global onboarding application (`submerchant_profile_unavailable`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SubmitSubmerchantProfileRequestConflictError"
+                  "$ref": "#/components/schemas/SubmerchantProfileConflictError"
                 }
               }
             }
@@ -10883,64 +10897,6 @@
           "message"
         ],
         "title": "ServerToServerTokenizationResponse"
-      },
-      "ExtractCardRequest": {
-        "type": "object",
-        "properties": {
-          "image": {
-            "type": "string",
-            "description": "A base64-encoded image of the physical card to extract details from.\n\nNote: This is only for documentation purposes, this endpoint returns an HTTP\nredirect where the card image should be sent."
-          },
-          "mimeType": {
-            "type": "string",
-            "description": "The MIME type of the provided image. Defaults to image/jpeg.\n\nNote: This is only for documentation purposes, this endpoint returns an HTTP\nredirect where the card image should be sent."
-          }
-        },
-        "title": "ExtractCardRequest"
-      },
-      "ExtractCardResponse": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "description": "The token representing the extracted card. Use this token in the cards\nendpoint to complete the checkout."
-          },
-          "firstSix": {
-            "type": "string",
-            "description": "The first six digits of the extracted card number."
-          },
-          "lastFour": {
-            "type": "string",
-            "description": "The last four digits of the extracted card number."
-          },
-          "expirationMonth": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The extracted card expiration month, if available."
-          },
-          "expirationYear": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The extracted card expiration year, if available."
-          },
-          "cvvCaptured": {
-            "type": "boolean",
-            "description": "Whether a CVV/CVC was captured from the image and stored with the token."
-          }
-        },
-        "required": [
-          "token",
-          "firstSix",
-          "lastFour",
-          "expirationMonth",
-          "expirationYear",
-          "cvvCaptured"
-        ],
-        "title": "ExtractCardResponse"
       },
       "ServerToServerTokenizationRequest": {
         "type": "object",
@@ -20710,9 +20666,6 @@
           "name": {
             "type": "string"
           },
-          "label": {
-            "type": "string"
-          },
           "enabled": {
             "type": "boolean"
           },
@@ -25846,6 +25799,10 @@
           "merchant": {
             "$ref": "#/components/schemas/PickICustomerWithAccountsExcludeKeyofICustomerWithAccountsFraudControlFieldsMerchant"
           },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
           "customerId": {
             "type": "string"
           },
@@ -30333,6 +30290,10 @@
           },
           "verisoul": {
             "$ref": "#/components/schemas/ICustomerVerisoul_string_"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -37531,6 +37492,2537 @@
         ],
         "title": "ICleanPurse_string_"
       },
+      "SubjectVerificationResponse": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "vendor": {
+            "$ref": "#/components/schemas/VerificationVendor"
+          },
+          "name": {
+            "type": "string"
+          },
+          "attested": {
+            "type": "boolean"
+          },
+          "shareTokenStatus": {
+            "type": "string"
+          },
+          "rejectionReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "reference",
+          "status",
+          "vendor"
+        ],
+        "title": "SubjectVerificationResponse"
+      },
+      "SubjectPaymentResponseOutstanding": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseOutstanding"
+      },
+      "SubjectPaymentResponseUserLocation": {
+        "type": "object",
+        "properties": {
+          "resolvedState": {
+            "type": "string"
+          },
+          "resolvedCountry": {
+            "type": "string"
+          },
+          "lng": {
+            "type": "number",
+            "format": "double"
+          },
+          "lat": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "lng",
+          "lat"
+        ],
+        "title": "SubjectPaymentResponseUserLocation"
+      },
+      "SubjectPaymentResponseCardInfoFraudReport": {
+        "type": "object",
+        "properties": {
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId"
+        ],
+        "title": "SubjectPaymentResponseCardInfoFraudReport"
+      },
+      "SubjectPaymentResponseCardInfoEnhancedTxInfoDeclineExplanationFailure": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "reason",
+          "failedAt"
+        ],
+        "title": "SubjectPaymentResponseCardInfoEnhancedTxInfoDeclineExplanationFailure"
+      },
+      "SubjectPaymentResponseCardInfoEnhancedTxInfoDeclineExplanation": {
+        "type": "object",
+        "properties": {
+          "remediation": {
+            "type": "string"
+          },
+          "keyFactors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "promptVersion": {
+            "type": "number",
+            "format": "double"
+          },
+          "model": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "remediation",
+          "keyFactors",
+          "explanation",
+          "summary",
+          "generatedAt",
+          "promptVersion",
+          "model"
+        ],
+        "title": "SubjectPaymentResponseCardInfoEnhancedTxInfoDeclineExplanation"
+      },
+      "SubjectPaymentResponseCardInfoEnhancedTxInfoDeclineAnalytics": {
+        "type": "object",
+        "properties": {
+          "riskPatternsEmailDomainWithMobileCarrier": {
+            "type": "number",
+            "format": "double"
+          },
+          "riskPatternsCardTypeBaseline": {
+            "type": "number",
+            "format": "double"
+          },
+          "storeRisk": {
+            "type": "number",
+            "format": "double"
+          },
+          "cryptoWalletLimitedHistory": {
+            "type": "number",
+            "format": "double"
+          },
+          "phoneNotVerified": {
+            "type": "number",
+            "format": "double"
+          },
+          "simCarrierManipulation": {
+            "type": "number",
+            "format": "double"
+          },
+          "deviceAndTechnology": {
+            "type": "number",
+            "format": "double"
+          },
+          "geographicDistance": {
+            "type": "number",
+            "format": "double"
+          },
+          "geographicConsistencyAndContext": {
+            "type": "number",
+            "format": "double"
+          },
+          "recipientAndSocialSignals": {
+            "type": "number",
+            "format": "double"
+          },
+          "riskPatternsPmTypeWithProductAndDelivery": {
+            "type": "number",
+            "format": "double"
+          },
+          "riskPatternsPmCountryCardIssuerAndProduct": {
+            "type": "number",
+            "format": "double"
+          },
+          "riskPatternsCardTypeWithProductAndDelivery": {
+            "type": "number",
+            "format": "double"
+          },
+          "riskPatternsProductAndPmTypeWithIssuerAndNetwork": {
+            "type": "number",
+            "format": "double"
+          },
+          "riskPatternsCardTypeWithIpAndIdentitySignals": {
+            "type": "number",
+            "format": "double"
+          },
+          "riskPatternsCardTypeWithCountrySignals": {
+            "type": "number",
+            "format": "double"
+          },
+          "riskPatternsMultiCountryAndGeographicBaseline": {
+            "type": "number",
+            "format": "double"
+          },
+          "anonymousNetworkAccess": {
+            "type": "number",
+            "format": "double"
+          },
+          "ipFraudNetworkAssociation": {
+            "type": "number",
+            "format": "double"
+          },
+          "merchantBuyerAndIdentityDiversity": {
+            "type": "number",
+            "format": "double"
+          },
+          "merchantPaymentAndProductDiversity": {
+            "type": "number",
+            "format": "double"
+          },
+          "merchantFailureHistory": {
+            "type": "number",
+            "format": "double"
+          },
+          "merchantVolumeAndActivity": {
+            "type": "number",
+            "format": "double"
+          },
+          "buyerIdentity": {
+            "type": "number",
+            "format": "double"
+          },
+          "buyerBehaviorAndAccountFootprint": {
+            "type": "number",
+            "format": "double"
+          },
+          "orderCartAndTiming": {
+            "type": "number",
+            "format": "double"
+          },
+          "paymentInstrument": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "title": "SubjectPaymentResponseCardInfoEnhancedTxInfoDeclineAnalytics"
+      },
+      "SubjectPaymentResponseCardInfoEnhancedTxInfoIpLocation": {
+        "type": "object",
+        "properties": {
+          "hosting": {
+            "type": "boolean"
+          },
+          "mobile": {
+            "type": "boolean"
+          },
+          "proxy": {
+            "type": "boolean"
+          },
+          "zip": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "isp": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "lon": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "zip",
+          "city",
+          "isp",
+          "region",
+          "country",
+          "lon",
+          "lat"
+        ],
+        "title": "SubjectPaymentResponseCardInfoEnhancedTxInfoIpLocation"
+      },
+      "SubjectPaymentResponseCardInfoEnhancedTxInfoBinLocation": {
+        "type": "object",
+        "properties": {
+          "bin": {
+            "type": "string"
+          },
+          "normalizedIssuer": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "cardSegment": {
+            "$ref": "#/components/schemas/Segment"
+          },
+          "cardName": {
+            "type": "string"
+          },
+          "cardType": {
+            "$ref": "#/components/schemas/Funding"
+          }
+        },
+        "required": [
+          "bankName",
+          "country",
+          "cardSegment",
+          "cardName",
+          "cardType"
+        ],
+        "title": "SubjectPaymentResponseCardInfoEnhancedTxInfoBinLocation"
+      },
+      "SubjectPaymentResponseCardInfoEnhancedTxInfo": {
+        "type": "object",
+        "properties": {
+          "declineExplanationFailure": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCardInfoEnhancedTxInfoDeclineExplanationFailure"
+          },
+          "declineExplanation": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCardInfoEnhancedTxInfoDeclineExplanation"
+          },
+          "declineAnalytics": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCardInfoEnhancedTxInfoDeclineAnalytics"
+          },
+          "ipLocation": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCardInfoEnhancedTxInfoIpLocation"
+          },
+          "binLocation": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCardInfoEnhancedTxInfoBinLocation"
+          },
+          "cvvResponseCode": {
+            "$ref": "#/components/schemas/CVVResponseCode"
+          },
+          "avsResponseCode": {
+            "$ref": "#/components/schemas/AVSResponseCode"
+          },
+          "eci": {
+            "type": "string"
+          },
+          "expYear": {
+            "type": "string"
+          },
+          "expMonth": {
+            "type": "string"
+          },
+          "userAgent": {
+            "type": "string"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "bin": {
+            "$ref": "#/components/schemas/Bin"
+          },
+          "email": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "zip": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "streetAddress": {
+            "type": "string"
+          },
+          "nameOnFile": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          }
+        },
+        "title": "SubjectPaymentResponseCardInfoEnhancedTxInfo"
+      },
+      "SubjectPaymentResponseCardInfoTokenSubtotalAmount": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number",
+            "format": "double"
+          }
+        ],
+        "title": "SubjectPaymentResponseCardInfoTokenSubtotalAmount"
+      },
+      "SubjectPaymentResponseCardInfoTokenSubtotal": {
+        "type": "object",
+        "properties": {
+          "decimals": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCardInfoTokenSubtotalAmount"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "address"
+        ],
+        "title": "SubjectPaymentResponseCardInfoTokenSubtotal"
+      },
+      "SubjectPaymentResponseCardInfo": {
+        "type": "object",
+        "properties": {
+          "nameMatchFailedCheck": {
+            "$ref": "#/components/schemas/NameMatchFailedCheck"
+          },
+          "individualNameMatchThreshold": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchLastNameScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchFirstNameScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchThreshold": {
+            "type": "number",
+            "format": "double"
+          },
+          "nameMatchScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "panType": {
+            "$ref": "#/components/schemas/PanType"
+          },
+          "smartBinReordered": {
+            "$ref": "#/components/schemas/SmartBinArm"
+          },
+          "normalizedIssuer": {
+            "type": "string"
+          },
+          "storedTransactionType": {
+            "$ref": "#/components/schemas/StoredCardTransactionType"
+          },
+          "tlid": {
+            "type": "string"
+          },
+          "networkTransactionIdSource": {
+            "$ref": "#/components/schemas/NetworkTransactionIdSource"
+          },
+          "networkTransactionId": {
+            "type": "string"
+          },
+          "authorizationPaymentReference": {
+            "type": "string"
+          },
+          "originalPaymentId": {
+            "type": "string"
+          },
+          "aftSent": {
+            "type": "boolean"
+          },
+          "l2l3SkipReason": {
+            "$ref": "#/components/schemas/L2L3SkipReason"
+          },
+          "l2l3Sent": {
+            "$ref": "#/components/schemas/L2L3Sent"
+          },
+          "l2l3Data": {
+            "$ref": "#/components/schemas/L2L3Data"
+          },
+          "statementDescriptor": {
+            "type": "string"
+          },
+          "interchangeKey": {
+            "type": "string"
+          },
+          "fraudReport": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCardInfoFraudReport"
+          },
+          "enhancedTxInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCardInfoEnhancedTxInfo"
+          },
+          "tokenSubtotal": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCardInfoTokenSubtotal"
+          },
+          "transaction": {
+            "type": "string"
+          },
+          "secureTransactionId": {
+            "type": "string"
+          },
+          "processed3DS": {
+            "$ref": "#/components/schemas/Verification3DS"
+          },
+          "cardType": {
+            "$ref": "#/components/schemas/CardType"
+          },
+          "last4": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "mobileWallet": {
+            "$ref": "#/components/schemas/MobileWallet"
+          },
+          "authCode": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CardPaymentStatus"
+          },
+          "pazeSessionId": {
+            "type": "string"
+          },
+          "authOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "authCode",
+          "status"
+        ],
+        "title": "SubjectPaymentResponseCardInfo"
+      },
+      "SubjectPaymentResponseTotalsInvoicedRebate": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsInvoicedRebate"
+      },
+      "SubjectPaymentResponseTotalsRebate": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsRebate"
+      },
+      "SubjectPaymentResponseTotalsInvoicedNetworkFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsInvoicedNetworkFees"
+      },
+      "SubjectPaymentResponseTotalsInvoicedFxFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsInvoicedFxFees"
+      },
+      "SubjectPaymentResponseTotalsInvoicedGasFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsInvoicedGasFees"
+      },
+      "SubjectPaymentResponseTotalsInvoicedChargebackProtectionFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsInvoicedChargebackProtectionFees"
+      },
+      "SubjectPaymentResponseTotalsInvoicedCreditCardFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsInvoicedCreditCardFees"
+      },
+      "SubjectPaymentResponseTotalsMerchantPaidNetworkFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsMerchantPaidNetworkFees"
+      },
+      "SubjectPaymentResponseTotalsMerchantPaidFxFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsMerchantPaidFxFees"
+      },
+      "SubjectPaymentResponseTotalsMerchantPaidGasFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsMerchantPaidGasFees"
+      },
+      "SubjectPaymentResponseTotalsMerchantPaidChargebackProtectionFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsMerchantPaidChargebackProtectionFees"
+      },
+      "SubjectPaymentResponseTotalsMerchantPaidCreditCardFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsMerchantPaidCreditCardFees"
+      },
+      "SubjectPaymentResponseTotalsReserve": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsReserve"
+      },
+      "SubjectPaymentResponseTotalsTotal": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsTotal"
+      },
+      "SubjectPaymentResponseTotalsPayInFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsPayInFees"
+      },
+      "SubjectPaymentResponseTotalsNetworkFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsNetworkFees"
+      },
+      "SubjectPaymentResponseTotalsFxFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsFxFees"
+      },
+      "SubjectPaymentResponseTotalsGasFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsGasFees"
+      },
+      "SubjectPaymentResponseTotalsChargebackProtectionFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsChargebackProtectionFees"
+      },
+      "SubjectPaymentResponseTotalsCreditCardFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsCreditCardFees"
+      },
+      "SubjectPaymentResponseTotalsSubtotal": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseTotalsSubtotal"
+      },
+      "SubjectPaymentResponseTotals": {
+        "type": "object",
+        "properties": {
+          "invoicedRebate": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsInvoicedRebate"
+          },
+          "rebate": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsRebate"
+          },
+          "invoicedNetworkFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsInvoicedNetworkFees"
+          },
+          "invoicedFxFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsInvoicedFxFees"
+          },
+          "invoicedGasFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsInvoicedGasFees"
+          },
+          "invoicedChargebackProtectionFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsInvoicedChargebackProtectionFees"
+          },
+          "invoicedCreditCardFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsInvoicedCreditCardFees"
+          },
+          "merchantPaidNetworkFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsMerchantPaidNetworkFees"
+          },
+          "merchantPaidFxFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsMerchantPaidFxFees"
+          },
+          "merchantPaidGasFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsMerchantPaidGasFees"
+          },
+          "merchantPaidChargebackProtectionFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsMerchantPaidChargebackProtectionFees"
+          },
+          "merchantPaidCreditCardFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsMerchantPaidCreditCardFees"
+          },
+          "reserve": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsReserve"
+          },
+          "total": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsTotal"
+          },
+          "payInFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsPayInFees"
+          },
+          "networkFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsNetworkFees"
+          },
+          "fxFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsFxFees"
+          },
+          "gasFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsGasFees"
+          },
+          "chargebackProtectionFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsChargebackProtectionFees"
+          },
+          "creditCardFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsCreditCardFees"
+          },
+          "subtotal": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotalsSubtotal"
+          }
+        },
+        "required": [
+          "total",
+          "fxFees",
+          "gasFees",
+          "chargebackProtectionFees",
+          "creditCardFees",
+          "subtotal"
+        ],
+        "title": "SubjectPaymentResponseTotals"
+      },
+      "SubjectPaymentResponseSessionInfo": {
+        "type": "object",
+        "properties": {
+          "endUserIp": {
+            "type": "string"
+          },
+          "userAgent": {
+            "type": "string"
+          },
+          "verisoulSessionId": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "endUserIp",
+          "userAgent"
+        ],
+        "title": "SubjectPaymentResponseSessionInfo"
+      },
+      "SubjectPaymentResponseBankTransferInfo": {
+        "type": "object",
+        "properties": {
+          "reasonDescription": {
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "achAuthorizationId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "batchedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refundTransferId": {
+            "type": "string"
+          },
+          "refundReview": {
+            "type": "boolean"
+          },
+          "transaction": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AchPaymentStatus"
+          }
+        },
+        "required": [
+          "refundReview",
+          "status"
+        ],
+        "title": "SubjectPaymentResponseBankTransferInfo"
+      },
+      "SubjectPaymentResponsePixInfoTokenSubtotalAmount": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number",
+            "format": "double"
+          }
+        ],
+        "title": "SubjectPaymentResponsePixInfoTokenSubtotalAmount"
+      },
+      "SubjectPaymentResponsePixInfoTokenSubtotal": {
+        "type": "object",
+        "properties": {
+          "decimals": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/SubjectPaymentResponsePixInfoTokenSubtotalAmount"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "address"
+        ],
+        "title": "SubjectPaymentResponsePixInfoTokenSubtotal"
+      },
+      "SubjectPaymentResponsePixInfo": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "processed": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transaction": {
+            "type": "string"
+          },
+          "tokenSubtotal": {
+            "$ref": "#/components/schemas/SubjectPaymentResponsePixInfoTokenSubtotal"
+          },
+          "expiration": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PixPaymentStatus"
+          }
+        },
+        "required": [
+          "expiration",
+          "status"
+        ],
+        "title": "SubjectPaymentResponsePixInfo"
+      },
+      "SubjectPaymentResponseIbanInfoTokenSubtotalAmount": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number",
+            "format": "double"
+          }
+        ],
+        "title": "SubjectPaymentResponseIbanInfoTokenSubtotalAmount"
+      },
+      "SubjectPaymentResponseIbanInfoTokenSubtotal": {
+        "type": "object",
+        "properties": {
+          "decimals": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseIbanInfoTokenSubtotalAmount"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "address"
+        ],
+        "title": "SubjectPaymentResponseIbanInfoTokenSubtotal"
+      },
+      "SubjectPaymentResponseIbanInfo": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "accountHolder": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "transactionId": {
+            "type": "string"
+          },
+          "processed": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tokenSubtotal": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseIbanInfoTokenSubtotal"
+          },
+          "transaction": {
+            "type": "string"
+          },
+          "expiration": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "token": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IbanPaymentStatus"
+          }
+        },
+        "required": [
+          "expiration",
+          "token",
+          "status"
+        ],
+        "title": "SubjectPaymentResponseIbanInfo"
+      },
+      "SubjectPaymentResponseWireInfoTokenSubtotalAmount": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number",
+            "format": "double"
+          }
+        ],
+        "title": "SubjectPaymentResponseWireInfoTokenSubtotalAmount"
+      },
+      "SubjectPaymentResponseWireInfoTokenSubtotal": {
+        "type": "object",
+        "properties": {
+          "decimals": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseWireInfoTokenSubtotalAmount"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "address"
+        ],
+        "title": "SubjectPaymentResponseWireInfoTokenSubtotal"
+      },
+      "SubjectPaymentResponseWireInfo": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "transactionId": {
+            "type": "string"
+          },
+          "expiration": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "processed": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tokenSubtotal": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseWireInfoTokenSubtotal"
+          },
+          "transaction": {
+            "type": "string"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WirePaymentStatus"
+          }
+        },
+        "required": [
+          "expiration",
+          "memo",
+          "token",
+          "status"
+        ],
+        "title": "SubjectPaymentResponseWireInfo"
+      },
+      "SubjectPaymentResponseCashAppInfo": {
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cashAppLink": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "transaction": {
+            "type": "string"
+          },
+          "depositAddress": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CashAppPaymentStatus"
+          }
+        },
+        "required": [
+          "expiresAt",
+          "cashAppLink",
+          "referenceId",
+          "status"
+        ],
+        "title": "SubjectPaymentResponseCashAppInfo"
+      },
+      "SubjectPaymentResponsePaypalInfoSandboxSimulations": {
+        "type": "object",
+        "properties": {
+          "refundFailure": {
+            "type": "boolean"
+          },
+          "captureFailure": {
+            "type": "boolean"
+          },
+          "authorizationFailure": {
+            "type": "boolean"
+          }
+        },
+        "title": "SubjectPaymentResponsePaypalInfoSandboxSimulations"
+      },
+      "SubjectPaymentResponsePaypalInfo": {
+        "type": "object",
+        "properties": {
+          "merchantId": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "payerCountryCode": {
+            "type": "string"
+          },
+          "payerLastName": {
+            "type": "string"
+          },
+          "payerFirstName": {
+            "type": "string"
+          },
+          "payerName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "payerId": {
+            "type": "string"
+          },
+          "clientMetadataId": {
+            "type": "string"
+          },
+          "vaulted": {
+            "type": "boolean"
+          },
+          "decidedByInternalModels": {
+            "type": "boolean"
+          },
+          "sandboxSimulations": {
+            "$ref": "#/components/schemas/SubjectPaymentResponsePaypalInfoSandboxSimulations"
+          },
+          "authCode": {
+            "type": "string"
+          },
+          "failureReason": {
+            "type": "string"
+          },
+          "capturePending": {
+            "type": "boolean"
+          },
+          "captureId": {
+            "type": "string"
+          },
+          "authorizationId": {
+            "type": "string"
+          },
+          "transaction": {
+            "type": "string"
+          },
+          "authOnly": {
+            "type": "boolean"
+          },
+          "token": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PayPalPaymentStatus"
+          }
+        },
+        "required": [
+          "merchantId",
+          "token",
+          "status"
+        ],
+        "title": "SubjectPaymentResponsePaypalInfo"
+      },
+      "SubjectPaymentResponseVenmoInfoSandboxSimulations": {
+        "type": "object",
+        "properties": {
+          "refundFailure": {
+            "type": "boolean"
+          },
+          "captureFailure": {
+            "type": "boolean"
+          },
+          "authorizationFailure": {
+            "type": "boolean"
+          }
+        },
+        "title": "SubjectPaymentResponseVenmoInfoSandboxSimulations"
+      },
+      "SubjectPaymentResponseVenmoInfo": {
+        "type": "object",
+        "properties": {
+          "merchantId": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "payerCountryCode": {
+            "type": "string"
+          },
+          "payerLastName": {
+            "type": "string"
+          },
+          "payerFirstName": {
+            "type": "string"
+          },
+          "payerName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "payerId": {
+            "type": "string"
+          },
+          "sandboxSimulations": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseVenmoInfoSandboxSimulations"
+          },
+          "clientMetadataId": {
+            "type": "string"
+          },
+          "vaulted": {
+            "type": "boolean"
+          },
+          "authCode": {
+            "type": "string"
+          },
+          "failureReason": {
+            "type": "string"
+          },
+          "capturePending": {
+            "type": "boolean"
+          },
+          "captureId": {
+            "type": "string"
+          },
+          "authorizationId": {
+            "type": "string"
+          },
+          "transaction": {
+            "type": "string"
+          },
+          "authOnly": {
+            "type": "boolean"
+          },
+          "token": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VenmoPaymentStatus"
+          }
+        },
+        "required": [
+          "merchantId",
+          "token",
+          "status"
+        ],
+        "title": "SubjectPaymentResponseVenmoInfo"
+      },
+      "SubjectPaymentResponseApaInfo": {
+        "type": "object",
+        "properties": {
+          "processed": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rail": {
+            "type": "string"
+          },
+          "transactionHash": {
+            "type": "string"
+          },
+          "transaction": {
+            "type": "string"
+          },
+          "credentialValue": {
+            "type": "string"
+          },
+          "credentialType": {
+            "$ref": "#/components/schemas/ApaCredentialType"
+          },
+          "apaTransactionId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApaPaymentStatus"
+          }
+        },
+        "required": [
+          "credentialValue",
+          "credentialType",
+          "apaTransactionId",
+          "status"
+        ],
+        "title": "SubjectPaymentResponseApaInfo"
+      },
+      "SubjectPaymentResponseInteracInfo": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expiration": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "processed": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transaction": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "identityId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InteracPaymentStatus"
+          }
+        },
+        "required": [
+          "expiration",
+          "referenceId",
+          "identityId",
+          "status"
+        ],
+        "title": "SubjectPaymentResponseInteracInfo"
+      },
+      "SubjectPaymentResponseCryptoInfoTokenSubtotalAmount": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number",
+            "format": "double"
+          }
+        ],
+        "title": "SubjectPaymentResponseCryptoInfoTokenSubtotalAmount"
+      },
+      "SubjectPaymentResponseCryptoInfoTokenSubtotal": {
+        "type": "object",
+        "properties": {
+          "decimals": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCryptoInfoTokenSubtotalAmount"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "address"
+        ],
+        "title": "SubjectPaymentResponseCryptoInfoTokenSubtotal"
+      },
+      "SubjectPaymentResponseCryptoInfo": {
+        "type": "object",
+        "properties": {
+          "destinationWallet": {
+            "type": "string"
+          },
+          "flexibleAmount": {
+            "type": "boolean"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/CryptoTiers"
+          },
+          "paymentCurrency": {
+            "type": "string"
+          },
+          "overpaymentAmount": {
+            "type": "string"
+          },
+          "amountReceived": {
+            "type": "string"
+          },
+          "actualPaymentAmountUSD": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "depositAddress": {
+            "type": "string"
+          },
+          "refundAddress": {
+            "type": "string"
+          },
+          "refundTransactionHash": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "tokenLogoUrl": {
+            "type": "string"
+          },
+          "blockchainLogoUrl": {
+            "type": "string"
+          },
+          "tokenAmount": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "sponsoredTransactionHash": {
+            "type": "string"
+          },
+          "originatingTransactionHash": {
+            "type": "string"
+          },
+          "originatingWallet": {
+            "type": "string"
+          },
+          "processed": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transaction": {
+            "type": "string"
+          },
+          "tokenSubtotal": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCryptoInfoTokenSubtotal"
+          },
+          "chainName": {
+            "type": "string"
+          },
+          "tokenId": {
+            "type": "string"
+          },
+          "chainId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CryptoPaymentStatus"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SubjectPaymentResponseCryptoInfo"
+      },
+      "SubjectPaymentResponseExchangeInfoBase": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoBase"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountGasFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountGasFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountChargebackProtectionFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountChargebackProtectionFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountCreditCardFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountCreditCardFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountSubtotal": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountSubtotal"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountInvoicedRebate": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountInvoicedRebate"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountRebate": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountRebate"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountInvoicedNetworkFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountInvoicedNetworkFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountInvoicedFxFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountInvoicedFxFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountInvoicedGasFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountInvoicedGasFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountInvoicedChargebackProtectionFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountInvoicedChargebackProtectionFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountInvoicedCreditCardFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountInvoicedCreditCardFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountMerchantPaidNetworkFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountMerchantPaidNetworkFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountMerchantPaidFxFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountMerchantPaidFxFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountMerchantPaidGasFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountMerchantPaidGasFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountMerchantPaidChargebackProtectionFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountMerchantPaidChargebackProtectionFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountMerchantPaidCreditCardFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountMerchantPaidCreditCardFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountReserve": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountReserve"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountTotal": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountTotal"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountPayInFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountPayInFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountNetworkFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountNetworkFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmountFxFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmountFxFees"
+      },
+      "SubjectPaymentResponseExchangeInfoAmount": {
+        "type": "object",
+        "properties": {
+          "gasFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountGasFees"
+          },
+          "chargebackProtectionFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountChargebackProtectionFees"
+          },
+          "creditCardFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountCreditCardFees"
+          },
+          "subtotal": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountSubtotal"
+          },
+          "invoicedRebate": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountInvoicedRebate"
+          },
+          "rebate": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountRebate"
+          },
+          "invoicedNetworkFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountInvoicedNetworkFees"
+          },
+          "invoicedFxFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountInvoicedFxFees"
+          },
+          "invoicedGasFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountInvoicedGasFees"
+          },
+          "invoicedChargebackProtectionFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountInvoicedChargebackProtectionFees"
+          },
+          "invoicedCreditCardFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountInvoicedCreditCardFees"
+          },
+          "merchantPaidNetworkFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountMerchantPaidNetworkFees"
+          },
+          "merchantPaidFxFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountMerchantPaidFxFees"
+          },
+          "merchantPaidGasFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountMerchantPaidGasFees"
+          },
+          "merchantPaidChargebackProtectionFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountMerchantPaidChargebackProtectionFees"
+          },
+          "merchantPaidCreditCardFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountMerchantPaidCreditCardFees"
+          },
+          "reserve": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountReserve"
+          },
+          "total": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountTotal"
+          },
+          "payInFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountPayInFees"
+          },
+          "networkFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountNetworkFees"
+          },
+          "fxFees": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmountFxFees"
+          }
+        },
+        "required": [
+          "total",
+          "fxFees"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfoAmount"
+      },
+      "SubjectPaymentResponseExchangeInfo": {
+        "type": "object",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoBase"
+          },
+          "rate": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfoAmount"
+          }
+        },
+        "required": [
+          "rate",
+          "amount"
+        ],
+        "title": "SubjectPaymentResponseExchangeInfo"
+      },
+      "SubjectPaymentResponseMarketplaceInfoFixedFee": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseMarketplaceInfoFixedFee"
+      },
+      "SubjectPaymentResponseMarketplaceInfoSellerSettlement": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseMarketplaceInfoSellerSettlement"
+      },
+      "SubjectPaymentResponseMarketplaceInfoMarketplaceSettlement": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseMarketplaceInfoMarketplaceSettlement"
+      },
+      "SubjectPaymentResponseMarketplaceInfoMarketplaceFee": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseMarketplaceInfoMarketplaceFee"
+      },
+      "SubjectPaymentResponseMarketplaceInfo": {
+        "type": "object",
+        "properties": {
+          "fixedFee": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseMarketplaceInfoFixedFee"
+          },
+          "feePercentage": {
+            "type": "number",
+            "format": "double"
+          },
+          "sellerSettlement": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseMarketplaceInfoSellerSettlement"
+          },
+          "marketplaceSettlement": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseMarketplaceInfoMarketplaceSettlement"
+          },
+          "marketplaceFee": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseMarketplaceInfoMarketplaceFee"
+          }
+        },
+        "title": "SubjectPaymentResponseMarketplaceInfo"
+      },
+      "SubjectPaymentResponseOverrideAuditLog": {
+        "type": "object",
+        "properties": {
+          "ipAddress": {
+            "type": "string"
+          },
+          "overriddenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "editorType": {
+            "$ref": "#/components/schemas/EditorType"
+          },
+          "editor": {
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/OverrideMethod"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "SubjectPaymentResponseOverrideAuditLog"
+      },
+      "SubjectPaymentResponseCustomerUsdcTransferData": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "SubjectPaymentResponseCustomerUsdcTransferData"
+      },
+      "SubjectPaymentResponseCustomerUsdcTransferDataV2": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "SubjectPaymentResponseCustomerUsdcTransferDataV2"
+      },
+      "SubjectPaymentResponseRefundInfoFailuresItems": {
+        "type": "object",
+        "properties": {
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refundId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "failedAt",
+          "refundId"
+        ],
+        "title": "SubjectPaymentResponseRefundInfoFailuresItems"
+      },
+      "SubjectPaymentResponseRefundInfoAmount": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPaymentResponseRefundInfoAmount"
+      },
+      "SubjectPaymentResponseRefundInfo": {
+        "type": "object",
+        "properties": {
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectPaymentResponseRefundInfoFailuresItems"
+            }
+          },
+          "count": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseRefundInfoAmount"
+          }
+        },
+        "required": [
+          "count",
+          "refundedAt",
+          "amount"
+        ],
+        "title": "SubjectPaymentResponseRefundInfo"
+      },
+      "SubjectPaymentResponse": {
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "_id": {
+            "type": "string"
+          },
+          "wallet": {
+            "type": "string"
+          },
+          "blockchain": {
+            "$ref": "#/components/schemas/OperationalBlockchain"
+          },
+          "invoiceId": {
+            "type": "string"
+          },
+          "outstanding": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseOutstanding"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "userLocation": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseUserLocation"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "webhookInfo": {
+            "$ref": "#/components/schemas/AnyObject"
+          },
+          "cardInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCardInfo"
+          },
+          "paymentId": {
+            "type": "string"
+          },
+          "paymentIntentId": {
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseTotals"
+          },
+          "chargebackProtectionDecision": {
+            "$ref": "#/components/schemas/ChargebackProtectionDecision"
+          },
+          "liabilityOwner": {
+            "$ref": "#/components/schemas/LiabilityOwner"
+          },
+          "overrideChargebackProtectionDecision": {
+            "type": "boolean"
+          },
+          "chargebackProtectionAccountType": {
+            "$ref": "#/components/schemas/ChargebackProtectionAccountType"
+          },
+          "doNotReviewChargebackProtection": {
+            "type": "boolean"
+          },
+          "cart": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItemClassOmitted"
+            }
+          },
+          "sessionInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseSessionInfo"
+          },
+          "velocityDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bankTransferInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseBankTransferInfo"
+          },
+          "pixInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponsePixInfo"
+          },
+          "ibanInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseIbanInfo"
+          },
+          "wireInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseWireInfo"
+          },
+          "cashAppInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCashAppInfo"
+          },
+          "paypalInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponsePaypalInfo"
+          },
+          "venmoInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseVenmoInfo"
+          },
+          "apaInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseApaInfo"
+          },
+          "interacInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseInteracInfo"
+          },
+          "cryptoInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCryptoInfo"
+          },
+          "exchangeInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseExchangeInfo"
+          },
+          "settlementType": {
+            "$ref": "#/components/schemas/SettlementType"
+          },
+          "marketplaceInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseMarketplaceInfo"
+          },
+          "overrideAuditLog": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseOverrideAuditLog"
+          },
+          "customerUsdcTransferData": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCustomerUsdcTransferData"
+          },
+          "customerUsdcTransferDataV2": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCustomerUsdcTransferDataV2"
+          },
+          "referrer": {
+            "type": "string"
+          },
+          "alertStatus": {
+            "$ref": "#/components/schemas/KytAlertStatus"
+          },
+          "fundsReturnedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refundInfo": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseRefundInfo"
+          },
+          "feesInvoicedPeriod": {
+            "type": "string"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "merchant": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "_id",
+          "wallet",
+          "blockchain",
+          "invoiceId",
+          "outstanding",
+          "paymentId",
+          "totals",
+          "chargebackProtectionDecision",
+          "overrideChargebackProtectionDecision",
+          "chargebackProtectionAccountType",
+          "doNotReviewChargebackProtection",
+          "cart",
+          "sessionInfo",
+          "customer",
+          "merchant"
+        ],
+        "title": "SubjectPaymentResponse"
+      },
       "WithdrawStatus": {
         "type": "string",
         "enum": [
@@ -37540,346 +40032,143 @@
         ],
         "title": "WithdrawStatus"
       },
-      "IWallet": {
-        "type": "object",
-        "properties": {
-          "wallet": {
-            "type": "string"
-          },
-          "blockchain": {
-            "$ref": "#/components/schemas/Blockchain"
-          }
-        },
-        "required": [
-          "wallet",
-          "blockchain"
-        ],
-        "title": "IWallet"
-      },
-      "Currency.USD": {
+      "WithdrawReviewStatus": {
         "type": "string",
         "enum": [
-          "USD"
+          "in_review"
         ],
-        "title": "Currency.USD"
+        "title": "WithdrawReviewStatus"
       },
-      "Currency.EUR": {
-        "type": "string",
-        "enum": [
-          "EUR"
-        ],
-        "title": "Currency.EUR"
-      },
-      "Currency.GBP": {
-        "type": "string",
-        "enum": [
-          "GBP"
-        ],
-        "title": "Currency.GBP"
-      },
-      "Currency.BRL": {
-        "type": "string",
-        "enum": [
-          "BRL"
-        ],
-        "title": "Currency.BRL"
-      },
-      "Currency.CAD": {
-        "type": "string",
-        "enum": [
-          "CAD"
-        ],
-        "title": "Currency.CAD"
-      },
-      "WithdrawCurrency": {
+      "WithdrawStatusWithReview": {
         "oneOf": [
           {
-            "$ref": "#/components/schemas/Currency.USD"
+            "$ref": "#/components/schemas/WithdrawStatus"
           },
           {
-            "$ref": "#/components/schemas/Currency.EUR"
-          },
-          {
-            "$ref": "#/components/schemas/Currency.GBP"
-          },
-          {
-            "$ref": "#/components/schemas/Currency.BRL"
-          },
-          {
-            "$ref": "#/components/schemas/Currency.CAD"
+            "$ref": "#/components/schemas/WithdrawReviewStatus"
           }
         ],
-        "title": "WithdrawCurrency"
+        "title": "WithdrawStatusWithReview"
       },
-      "IUserStringMerchant": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "$ref": "#/components/schemas/IMerchant_string_"
-          }
-        ],
-        "title": "IUserStringMerchant"
-      },
-      "DwollaVerificationStatus": {
-        "type": "string",
-        "enum": [
-          "pending",
-          "verified",
-          "retry",
-          "document",
-          "suspended"
-        ],
-        "title": "DwollaVerificationStatus"
-      },
-      "DwollaWithdrawerInfo": {
+      "SubjectPayoutResponseAmount": {
         "type": "object",
         "properties": {
-          "customerId": {
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/DwollaVerificationStatus"
-          },
-          "acceptedTerms": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "verification": {
-            "$ref": "#/components/schemas/Verification"
-          }
-        },
-        "required": [
-          "customerId",
-          "status",
-          "acceptedTerms"
-        ],
-        "title": "DwollaWithdrawerInfo"
-      },
-      "WatchlistStatus": {
-        "type": "string",
-        "enum": [
-          "Unknown",
-          "UnderReview",
-          "Passed",
-          "Blocked"
-        ],
-        "title": "WatchlistStatus"
-      },
-      "IUser_string_": {
-        "type": "object",
-        "properties": {
-          "_id": {
-            "type": "string"
-          },
-          "wallet": {
-            "type": "string"
-          },
-          "blockchain": {
-            "$ref": "#/components/schemas/Blockchain"
-          },
-          "wallets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IWallet"
-            },
-            "deprecated": true
-          },
-          "email": {
-            "type": "string"
-          },
-          "availability": {
-            "$ref": "#/components/schemas/IAvailability"
+          "cents": {
+            "type": "number",
+            "format": "double"
           },
           "currency": {
             "$ref": "#/components/schemas/Currency"
-          },
-          "originalCurrency": {
-            "$ref": "#/components/schemas/WithdrawCurrency"
-          },
-          "merchant": {
-            "$ref": "#/components/schemas/IUserStringMerchant"
-          },
-          "verification": {
-            "$ref": "#/components/schemas/Verification"
-          },
-          "riskScoreOverride": {
-            "type": "boolean"
-          },
-          "country": {
-            "type": "string"
-          },
-          "geoBlockOverride": {
-            "$ref": "#/components/schemas/IGeoBlockOverride"
-          },
-          "blockCardReuseExempt": {
-            "type": "boolean",
-            "description": "When true, this withdrawer is exempt from the merchant\n`banDuplicateAccounts` re-use check, so it may add an account that another\nwithdrawer already uses without being blocked (423 `PAYMENT_METHOD_IN_USE`)."
-          },
-          "duplicateIdentityExempt": {
-            "type": "boolean",
-            "description": "When true, the merchant's `duplicateWithdrawerPolicy` never blocks this\nwithdrawer for sharing a verified identity with another withdrawer. It\nstill counts as a match when checking other withdrawers."
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "user": {
-            "type": "boolean"
-          },
-          "dwolla": {
-            "$ref": "#/components/schemas/DwollaWithdrawerInfo"
-          },
-          "watchlistExempt": {
-            "$ref": "#/components/schemas/WatchlistStatus"
-          },
-          "watchlistId": {
-            "type": "string"
           }
         },
         "required": [
-          "_id",
-          "wallet",
-          "blockchain",
-          "email",
-          "availability",
-          "currency",
-          "merchant",
-          "verification",
-          "riskScoreOverride",
-          "country",
-          "user",
-          "watchlistExempt"
+          "cents",
+          "currency"
         ],
-        "title": "IUser_string_"
+        "title": "SubjectPayoutResponseAmount"
       },
-      "IBusinessStringMerchant": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "$ref": "#/components/schemas/IMerchant_string_"
-          }
-        ],
-        "title": "IBusinessStringMerchant"
-      },
-      "IBusiness_string_": {
+      "SubjectPayoutResponseUserPaidFeesProcessingFees": {
         "type": "object",
         "properties": {
-          "_id": {
-            "type": "string"
-          },
-          "wallet": {
-            "type": "string"
-          },
-          "blockchain": {
-            "$ref": "#/components/schemas/Blockchain"
-          },
-          "wallets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IWallet"
-            },
-            "deprecated": true
-          },
-          "email": {
-            "type": "string"
-          },
-          "availability": {
-            "$ref": "#/components/schemas/IAvailability"
+          "cents": {
+            "type": "number",
+            "format": "double"
           },
           "currency": {
             "$ref": "#/components/schemas/Currency"
-          },
-          "originalCurrency": {
-            "$ref": "#/components/schemas/WithdrawCurrency"
-          },
-          "merchant": {
-            "$ref": "#/components/schemas/IBusinessStringMerchant"
-          },
-          "verification": {
-            "$ref": "#/components/schemas/Verification"
-          },
-          "riskScoreOverride": {
-            "type": "boolean"
-          },
-          "country": {
-            "type": "string"
-          },
-          "geoBlockOverride": {
-            "$ref": "#/components/schemas/IGeoBlockOverride"
-          },
-          "blockCardReuseExempt": {
-            "type": "boolean",
-            "description": "When true, this withdrawer is exempt from the merchant\n`banDuplicateAccounts` re-use check, so it may add an account that another\nwithdrawer already uses without being blocked (423 `PAYMENT_METHOD_IN_USE`)."
-          },
-          "duplicateIdentityExempt": {
-            "type": "boolean",
-            "description": "When true, the merchant's `duplicateWithdrawerPolicy` never blocks this\nwithdrawer for sharing a verified identity with another withdrawer. It\nstill counts as a match when checking other withdrawers."
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "business": {
-            "type": "boolean"
-          },
-          "ubos": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/UboEntry"
-            }
           }
         },
         "required": [
-          "_id",
-          "wallet",
-          "blockchain",
-          "email",
-          "availability",
-          "currency",
-          "merchant",
-          "verification",
-          "riskScoreOverride",
-          "country",
-          "business",
-          "ubos"
+          "cents",
+          "currency"
         ],
-        "title": "IBusiness_string_"
+        "title": "SubjectPayoutResponseUserPaidFeesProcessingFees"
       },
-      "PickIWithdrawExcludeKeyofIWithdrawProviderWithdrawer": {
-        "oneOf": [
-          {
-            "type": "string"
+      "SubjectPayoutResponseUserPaidFeesCustomFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
           },
-          {
-            "$ref": "#/components/schemas/IUser_string_"
-          },
-          {
-            "$ref": "#/components/schemas/IBusiness_string_"
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
           }
+        },
+        "required": [
+          "cents",
+          "currency"
         ],
-        "title": "PickIWithdrawExcludeKeyofIWithdrawProviderWithdrawer"
+        "title": "SubjectPayoutResponseUserPaidFeesCustomFees"
       },
-      "PickIWithdrawExcludeKeyofIWithdrawProviderUserPaidFees": {
+      "SubjectPayoutResponseUserPaidFeesSwapFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPayoutResponseUserPaidFeesSwapFees"
+      },
+      "SubjectPayoutResponseUserPaidFeesGasFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPayoutResponseUserPaidFeesGasFees"
+      },
+      "SubjectPayoutResponseUserPaidFeesFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPayoutResponseUserPaidFeesFees"
+      },
+      "SubjectPayoutResponseUserPaidFees": {
         "type": "object",
         "properties": {
           "processingFees": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/SubjectPayoutResponseUserPaidFeesProcessingFees"
           },
           "customFees": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/SubjectPayoutResponseUserPaidFeesCustomFees"
           },
           "swapFees": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/SubjectPayoutResponseUserPaidFeesSwapFees"
           },
           "gasFees": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/SubjectPayoutResponseUserPaidFeesGasFees"
           },
           "fees": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/SubjectPayoutResponseUserPaidFeesFees"
           }
         },
         "required": [
@@ -37887,25 +40176,93 @@
           "gasFees",
           "fees"
         ],
-        "title": "PickIWithdrawExcludeKeyofIWithdrawProviderUserPaidFees"
+        "title": "SubjectPayoutResponseUserPaidFees"
       },
-      "PickIWithdrawExcludeKeyofIWithdrawProviderMerchantPaidFees": {
+      "SubjectPayoutResponseMerchantPaidFeesMerchantFundedAmount": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPayoutResponseMerchantPaidFeesMerchantFundedAmount"
+      },
+      "SubjectPayoutResponseMerchantPaidFeesSwapFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPayoutResponseMerchantPaidFeesSwapFees"
+      },
+      "SubjectPayoutResponseMerchantPaidFeesGasFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPayoutResponseMerchantPaidFeesGasFees"
+      },
+      "SubjectPayoutResponseMerchantPaidFeesFees": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPayoutResponseMerchantPaidFeesFees"
+      },
+      "SubjectPayoutResponseMerchantPaidFees": {
         "type": "object",
         "properties": {
           "merchantFundedAmount": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/SubjectPayoutResponseMerchantPaidFeesMerchantFundedAmount"
           },
           "settledInline": {
             "type": "boolean"
           },
           "swapFees": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/SubjectPayoutResponseMerchantPaidFeesSwapFees"
           },
           "gasFees": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/SubjectPayoutResponseMerchantPaidFeesGasFees"
           },
           "fees": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/SubjectPayoutResponseMerchantPaidFeesFees"
           }
         },
         "required": [
@@ -37913,7 +40270,24 @@
           "gasFees",
           "fees"
         ],
-        "title": "PickIWithdrawExcludeKeyofIWithdrawProviderMerchantPaidFees"
+        "title": "SubjectPayoutResponseMerchantPaidFees"
+      },
+      "SubjectPayoutResponseOutstanding": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPayoutResponseOutstanding"
       },
       "WithdrawFailedReturnStatus": {
         "type": "string",
@@ -37925,71 +40299,73 @@
         ],
         "title": "WithdrawFailedReturnStatus"
       },
-      "IWithdrawLocalPayoutLateFailure": {
+      "SubjectPayoutResponseLocalPayoutReceivedAmount": {
         "type": "object",
         "properties": {
-          "code": {
-            "type": "string"
+          "cents": {
+            "type": "number",
+            "format": "double"
           },
-          "at": {
-            "type": "string",
-            "format": "date-time"
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
           }
         },
         "required": [
-          "at"
+          "cents",
+          "currency"
         ],
-        "title": "IWithdrawLocalPayoutLateFailure"
+        "title": "SubjectPayoutResponseLocalPayoutReceivedAmount"
       },
-      "IWithdrawLocalPayout": {
+      "SubjectPayoutResponseLocalPayoutEstimatedAmount": {
         "type": "object",
         "properties": {
-          "country": {
-            "type": "string"
+          "cents": {
+            "type": "number",
+            "format": "double"
           },
           "currency": {
-            "type": "string"
-          },
-          "estimatedRate": {
-            "type": "number",
-            "format": "double"
-          },
-          "estimatedAmount": {
-            "$ref": "#/components/schemas/CurrencyCents"
-          },
-          "fxMarkupBps": {
-            "type": "number",
-            "format": "double"
-          },
-          "fxMarkupCents": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "SubjectPayoutResponseLocalPayoutEstimatedAmount"
+      },
+      "SubjectPayoutResponseLocalPayout": {
+        "type": "object",
+        "properties": {
+          "receivedAmount": {
+            "$ref": "#/components/schemas/SubjectPayoutResponseLocalPayoutReceivedAmount"
           },
           "rate": {
             "type": "number",
             "format": "double"
           },
-          "receivedAmount": {
-            "$ref": "#/components/schemas/CurrencyCents"
+          "estimatedAmount": {
+            "$ref": "#/components/schemas/SubjectPayoutResponseLocalPayoutEstimatedAmount"
           },
-          "providerFee": {
-            "$ref": "#/components/schemas/CurrencyCents"
+          "estimatedRate": {
+            "type": "number",
+            "format": "double"
           },
-          "lateFailure": {
-            "$ref": "#/components/schemas/IWithdrawLocalPayoutLateFailure"
+          "currency": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
           }
         },
         "required": [
-          "country",
-          "currency",
-          "estimatedRate",
           "estimatedAmount",
-          "fxMarkupBps",
-          "fxMarkupCents"
+          "estimatedRate",
+          "currency",
+          "country"
         ],
-        "description": "Local-currency side of a local bank payout (CF-4988). The withdraw's own\namounts and fees stay in USD; the payee is paid exactly `estimatedAmount` in\ntheir currency and the provider debits the USD equivalent from us.",
-        "title": "IWithdrawLocalPayout"
+        "title": "SubjectPayoutResponseLocalPayout"
       },
-      "PickIWithdrawExcludeKeyofIWithdrawProviderCryptoPayoutInfo": {
+      "SubjectPayoutResponseCryptoPayoutInfo": {
         "type": "object",
         "properties": {
           "deliveryTransactionUrl": {
@@ -38019,19 +40395,7 @@
           "token",
           "chain"
         ],
-        "description": "Delivery details for crypto (speed=crypto) payouts. Chain, token and\ndestination are stamped when the withdrawal is created; the delivery\ntransaction hash is stored by the provider's completion webhook.",
-        "title": "PickIWithdrawExcludeKeyofIWithdrawProviderCryptoPayoutInfo"
-      },
-      "PickIWithdrawExcludeKeyofIWithdrawProviderMerchant": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "$ref": "#/components/schemas/IMerchant_string_"
-          }
-        ],
-        "title": "PickIWithdrawExcludeKeyofIWithdrawProviderMerchant"
+        "title": "SubjectPayoutResponseCryptoPayoutInfo"
       },
       "WithdrawSpeedChangeReason": {
         "type": "string",
@@ -38042,57 +40406,7 @@
         "description": "Why a payout is sent at a slower speed than the one requested.",
         "title": "WithdrawSpeedChangeReason"
       },
-      "IWithdrawManualFailAudit": {
-        "type": "object",
-        "properties": {
-          "editor": {
-            "type": "string"
-          },
-          "editorType": {
-            "$ref": "#/components/schemas/EditorType"
-          },
-          "ipAddress": {
-            "type": "string"
-          },
-          "failedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "editor",
-          "editorType",
-          "ipAddress",
-          "failedAt"
-        ],
-        "title": "IWithdrawManualFailAudit"
-      },
-      "IWithdrawManualSuccessAudit": {
-        "type": "object",
-        "properties": {
-          "editor": {
-            "type": "string"
-          },
-          "editorType": {
-            "$ref": "#/components/schemas/EditorType"
-          },
-          "ipAddress": {
-            "type": "string"
-          },
-          "succeededAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "editor",
-          "editorType",
-          "ipAddress",
-          "succeededAt"
-        ],
-        "title": "IWithdrawManualSuccessAudit"
-      },
-      "PickIWithdrawExcludeKeyofIWithdrawProviderUserLocation": {
+      "SubjectPayoutResponseUserLocation": {
         "type": "object",
         "properties": {
           "resolvedState": {
@@ -38114,10 +40428,9 @@
           "lng",
           "lat"
         ],
-        "description": "Browser-captured geolocation at the time of the withdraw request, when\nthe caller supplied one. Stored independently of payout method so the\nmerchant dashboard can render a map for any withdraw. `resolved*` fields\nare populated when the GEOLOCATION enforcement step happened to reverse-\ngeocode the coordinates — they're a free piggyback on the lock cache,\nnot a guarantee.",
-        "title": "PickIWithdrawExcludeKeyofIWithdrawProviderUserLocation"
+        "title": "SubjectPayoutResponseUserLocation"
       },
-      "Pick_IWithdraw.Exclude_keyofIWithdraw.provider__": {
+      "SubjectPayoutResponse": {
         "type": "object",
         "properties": {
           "transaction": {
@@ -38128,13 +40441,10 @@
             "format": "date-time"
           },
           "status": {
-            "$ref": "#/components/schemas/WithdrawStatus"
+            "$ref": "#/components/schemas/WithdrawStatusWithReview"
           },
           "_id": {
             "type": "string"
-          },
-          "withdrawer": {
-            "$ref": "#/components/schemas/PickIWithdrawExcludeKeyofIWithdrawProviderWithdrawer"
           },
           "transferId": {
             "type": "string"
@@ -38149,52 +40459,41 @@
             "type": "string"
           },
           "amount": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/SubjectPayoutResponseAmount"
           },
           "usdToForeignExchangeRate": {
             "type": "number",
-            "format": "double",
-            "description": "This is the conversion rate from USD to the foreign currency.\nFor example 0.90 = 0.90 USD/GBP\n\nSo if you want to convert GBP to USD you would multiply 15 GBP * 0.90 USD/GBP = 13.5 USD\nIf you want to convert USD to GBP you would multiply 13.5 USD * 1/0.90 GBP/USD = 15 GBP"
+            "format": "double"
           },
           "userPaidFees": {
-            "$ref": "#/components/schemas/PickIWithdrawExcludeKeyofIWithdrawProviderUserPaidFees"
+            "$ref": "#/components/schemas/SubjectPayoutResponseUserPaidFees"
           },
           "merchantPaidFees": {
-            "$ref": "#/components/schemas/PickIWithdrawExcludeKeyofIWithdrawProviderMerchantPaidFees"
-          },
-          "invoiceId": {
-            "type": "string",
-            "description": "Set on completion when merchantPaidFees were not settled inline: the\nAccruing invoice the fees were attached to. Mirrors the\nrefund/chargeback/payment invoicing pattern — presence of invoiceId\nmarks the fees as billed."
+            "$ref": "#/components/schemas/SubjectPayoutResponseMerchantPaidFees"
           },
           "outstanding": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/SubjectPayoutResponseOutstanding"
           },
           "returnStatus": {
             "$ref": "#/components/schemas/WithdrawFailedReturnStatus"
           },
           "localPayout": {
-            "$ref": "#/components/schemas/IWithdrawLocalPayout"
+            "$ref": "#/components/schemas/SubjectPayoutResponseLocalPayout"
           },
           "unclaimedAt": {
             "type": "string",
-            "format": "date-time",
-            "description": "When the provider reported the payout as unclaimed: sent to an email or phone with no account behind it, so the recipient has to claim it before the provider cancels it (30 days for PayPal)."
+            "format": "date-time"
           },
           "awaitingProviderReturnAt": {
             "type": "string",
-            "format": "date-time",
-            "description": "When the provider reported that it is holding the payout and will not let us cancel it, so the withdraw stays pending until the provider returns the funds (30 days for PayPal)."
+            "format": "date-time"
           },
           "cryptoPayoutInfo": {
-            "$ref": "#/components/schemas/PickIWithdrawExcludeKeyofIWithdrawProviderCryptoPayoutInfo",
-            "description": "Delivery details for crypto (speed=crypto) payouts. Chain, token and\ndestination are stamped when the withdrawal is created; the delivery\ntransaction hash is stored by the provider's completion webhook."
+            "$ref": "#/components/schemas/SubjectPayoutResponseCryptoPayoutInfo"
           },
           "expectedDeliveryDate": {
             "type": "string",
             "format": "date-time"
-          },
-          "merchant": {
-            "$ref": "#/components/schemas/PickIWithdrawExcludeKeyofIWithdrawProviderMerchant"
           },
           "updatedAt": {
             "type": "string",
@@ -38217,16 +40516,9 @@
             "format": "date-time"
           },
           "returnAddress": {
-            "type": "string",
-            "description": "Optional end-user address to send a failed-withdraw refund to instead of\nthe originating wallet. Copied from the CryptoWithdrawSession at creation."
+            "type": "string"
           },
           "returnCurrency": {
-            "type": "string"
-          },
-          "embeddedTransferId": {
-            "type": "string"
-          },
-          "returnGlideSessionId": {
             "type": "string"
           },
           "userId": {
@@ -38235,16 +40527,11 @@
           "detailMessage": {
             "type": "string"
           },
-          "errorData": {
+          "pin": {
             "type": "string"
           },
-          "pin": {
-            "type": "string",
-            "description": "Only used for Interac payments if the user must provide their\nbank a PIN to claim the transfer."
-          },
           "isFirstParty": {
-            "type": "boolean",
-            "description": "True when this withdraw was a first-party payout (the merchant\nwithdrawing from their own settlement wallet)."
+            "type": "boolean"
           },
           "payoutInitiated": {
             "type": "boolean"
@@ -38253,36 +40540,17 @@
             "type": "string",
             "format": "date-time"
           },
-          "payoutRetries": {
-            "type": "number",
-            "format": "double"
-          },
           "idempotencyKey": {
             "type": "string"
           },
-          "manuallyFailedBy": {
-            "$ref": "#/components/schemas/IWithdrawManualFailAudit"
-          },
-          "manuallySucceededBy": {
-            "$ref": "#/components/schemas/IWithdrawManualSuccessAudit"
-          },
           "userLocation": {
-            "$ref": "#/components/schemas/PickIWithdrawExcludeKeyofIWithdrawProviderUserLocation",
-            "description": "Browser-captured geolocation at the time of the withdraw request, when\nthe caller supplied one. Stored independently of payout method so the\nmerchant dashboard can render a map for any withdraw. `resolved*` fields\nare populated when the GEOLOCATION enforcement step happened to reverse-\ngeocode the coordinates — they're a free piggyback on the lock cache,\nnot a guarantee."
-          },
-          "orchestrationTraceId": {
-            "type": "string"
-          },
-          "movementSeq": {
-            "type": "number",
-            "format": "double"
+            "$ref": "#/components/schemas/SubjectPayoutResponseUserLocation"
           },
           "achTraceId": {
-            "type": "string",
-            "description": "The provider's ACH trace ID for this withdraw, when available. Used by\nsupport to give customers a reference the receiving bank can look up.\nCurrently populated for Braid ACH payouts (transaction.ach.traceNumber),\nAptPay ACH payouts (the settled webhook's os-trace), AptPay RTP payouts\n(the traceId from GET /transactions/:id), and AptPay push-to-card payouts\n(the transaction's RRN / Retrieval Reference Number)."
+            "type": "string"
           },
-          "entityTag": {
-            "$ref": "#/components/schemas/EntityTag"
+          "merchant": {
+            "type": "string"
           }
         },
         "required": [
@@ -38290,7 +40558,6 @@
           "createdAt",
           "status",
           "_id",
-          "withdrawer",
           "transferId",
           "wallet",
           "blockchain",
@@ -38299,28 +40566,20 @@
           "usdToForeignExchangeRate",
           "userPaidFees",
           "merchantPaidFees",
-          "invoiceId",
           "outstanding",
           "expectedDeliveryDate",
-          "merchant",
           "updatedAt",
           "speed",
-          "achTraceId"
+          "achTraceId",
+          "merchant"
         ],
-        "description": "From T, pick a set of properties whose keys are in the union K",
-        "title": "Pick_IWithdraw.Exclude_keyofIWithdraw.provider__"
+        "title": "SubjectPayoutResponse"
       },
       "CustomerDataResponse": {
         "type": "object",
         "properties": {
           "customerInfo": {
             "$ref": "#/components/schemas/CustomerInfo"
-          },
-          "payments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IPayment_string_"
-            }
           },
           "emails": {
             "type": "array",
@@ -38337,25 +40596,31 @@
           "verifications": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Verification"
+              "$ref": "#/components/schemas/SubjectVerificationResponse"
             }
           },
           "kycName": {
             "type": "string",
             "description": "The name on file with the KYC vendor (Persona, SumSub, …) for the\ncustomer's verification, falling back to the related withdrawer's\nverification. Undefined when no verification resolves to a name."
           },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectPaymentResponse"
+            }
+          },
           "payouts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Pick_IWithdraw.Exclude_keyofIWithdraw.provider__"
+              "$ref": "#/components/schemas/SubjectPayoutResponse"
             }
           }
         },
         "required": [
-          "payments",
           "emails",
           "purses",
           "verifications",
+          "payments",
           "payouts"
         ],
         "title": "CustomerDataResponse"
@@ -40904,50 +43169,126 @@
         "description": "From T, pick a set of properties whose keys are in the union K",
         "title": "Pick_PaymentResponse.Exclude_keyofPaymentResponse.merchant__"
       },
-      "ChargebackWithShouldFightPayment": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "$ref": "#/components/schemas/IPayment_string_"
-          }
-        ],
-        "title": "ChargebackWithShouldFightPayment"
-      },
-      "ChargebackWithShouldFightMerchant": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "$ref": "#/components/schemas/IMerchant_string_"
-          }
-        ],
-        "title": "ChargebackWithShouldFightMerchant"
-      },
-      "ChargebackWithShouldFight": {
+      "ChargebackDetailResponseOutstanding": {
         "type": "object",
         "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "ChargebackDetailResponseOutstanding"
+      },
+      "ChargebackDetailResponseUpdatesItems": {
+        "type": "object",
+        "properties": {
+          "postedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "transactionType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "postedAt",
+          "description",
+          "code",
+          "transactionType"
+        ],
+        "title": "ChargebackDetailResponseUpdatesItems"
+      },
+      "ChargebackDetailResponseDisputedAmount": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "ChargebackDetailResponseDisputedAmount"
+      },
+      "ChargebackDetailResponseDisputedSettlementAmount": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ],
+        "title": "ChargebackDetailResponseDisputedSettlementAmount"
+      },
+      "ChargebackDetailResponse": {
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
           "_id": {
             "type": "string"
           },
-          "payment": {
-            "$ref": "#/components/schemas/ChargebackWithShouldFightPayment"
-          },
-          "merchant": {
-            "$ref": "#/components/schemas/ChargebackWithShouldFightMerchant"
-          },
-          "chargebackId": {
+          "invoiceId": {
             "type": "string"
           },
-          "arn": {
+          "outstanding": {
+            "$ref": "#/components/schemas/ChargebackDetailResponseOutstanding"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "movementSeq": {
+            "type": "number",
+            "format": "double"
+          },
+          "chargebackFeeCents": {
+            "type": "number",
+            "format": "double"
+          },
+          "notes": {
             "type": "string"
           },
           "reasonCode": {
             "type": "string"
           },
           "reasonDescription": {
+            "type": "string"
+          },
+          "draftResponse": {
+            "type": "string"
+          },
+          "chargebackId": {
+            "type": "string"
+          },
+          "arn": {
             "type": "string"
           },
           "respondByDate": {
@@ -40961,13 +43302,7 @@
             "type": "string",
             "format": "date-time"
           },
-          "draftResponse": {
-            "type": "string"
-          },
           "responseFileKey": {
-            "type": "string"
-          },
-          "notes": {
             "type": "string"
           },
           "accepted": {
@@ -40983,18 +43318,6 @@
           "lateArrival": {
             "type": "boolean"
           },
-          "chargebackFeeCents": {
-            "type": "number",
-            "format": "double"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
           "decidedAt": {
             "type": "string",
             "format": "date-time"
@@ -41002,14 +43325,14 @@
           "updates": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/IChargebackUpdate"
+              "$ref": "#/components/schemas/ChargebackDetailResponseUpdatesItems"
             }
           },
           "disputedAmount": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/ChargebackDetailResponseDisputedAmount"
           },
           "disputedSettlementAmount": {
-            "$ref": "#/components/schemas/CurrencyCents"
+            "$ref": "#/components/schemas/ChargebackDetailResponseDisputedSettlementAmount"
           },
           "autoDebitStatus": {
             "$ref": "#/components/schemas/WalletDebitStatus"
@@ -41035,19 +43358,15 @@
             "type": "string",
             "format": "date-time"
           },
-          "invoiceId": {
+          "payment": {
             "type": "string"
           },
-          "outstanding": {
-            "$ref": "#/components/schemas/CurrencyCents"
+          "merchant": {
+            "type": "string"
           },
-          "movementSeq": {
-            "type": "number",
-            "format": "double"
-          },
-          "responseMaxBytes": {
-            "type": "number",
-            "format": "double"
+          "shouldFight": {
+            "type": "boolean",
+            "description": "True when Coinflow will fight this chargeback on the merchant's behalf."
           },
           "responsePageLimit": {
             "type": [
@@ -41056,27 +43375,29 @@
             ],
             "format": "double"
           },
-          "shouldFight": {
-            "type": "boolean",
-            "description": "True when Coinflow will fight this chargeback on the merchant's behalf."
+          "responseMaxBytes": {
+            "type": "number",
+            "format": "double"
           }
         },
         "required": [
+          "createdAt",
           "_id",
-          "payment",
-          "merchant",
-          "chargebackId",
+          "invoiceId",
+          "outstanding",
+          "updatedAt",
           "reasonCode",
           "reasonDescription",
+          "chargebackId",
           "respondByDate",
           "responded",
-          "createdAt",
-          "updatedAt",
-          "responseMaxBytes",
+          "payment",
+          "merchant",
+          "shouldFight",
           "responsePageLimit",
-          "shouldFight"
+          "responseMaxBytes"
         ],
-        "title": "ChargebackWithShouldFight"
+        "title": "ChargebackDetailResponse"
       },
       "Merchant_GetChargeback_Response_200": {
         "type": "object",
@@ -41088,7 +43409,7 @@
             "$ref": "#/components/schemas/Pick_PaymentResponse.Exclude_keyofPaymentResponse.merchant__"
           },
           "chargeback": {
-            "$ref": "#/components/schemas/ChargebackWithShouldFight"
+            "$ref": "#/components/schemas/ChargebackDetailResponse"
           }
         },
         "required": [
@@ -41186,18 +43507,156 @@
         ],
         "title": "MerchantCustomersGetParametersSortBy"
       },
-      "ICustomerWalletMerchant": {
-        "oneOf": [
-          {
+      "CustomerResponseAvailability": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/AvailabilitySource"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "editor": {
             "type": "string"
           },
-          {
-            "$ref": "#/components/schemas/IMerchant_string_"
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AvailabilityStatus"
           }
+        },
+        "required": [
+          "updatedAt",
+          "editor",
+          "reason",
+          "status"
         ],
-        "title": "ICustomerWalletMerchant"
+        "title": "CustomerResponseAvailability"
       },
-      "ICustomerWalletBlockConfigOverride": {
+      "CustomerResponseVerification": {
+        "type": "object",
+        "properties": {
+          "rejectionReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shareTokenStatus": {
+            "type": "string"
+          },
+          "attested": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vendor": {
+            "$ref": "#/components/schemas/VerificationVendor"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "reference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendor",
+          "status",
+          "reference"
+        ],
+        "title": "CustomerResponseVerification"
+      },
+      "CustomerResponseGeoBlockOverride": {
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setBy": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "setAt",
+          "setBy",
+          "reason"
+        ],
+        "title": "CustomerResponseGeoBlockOverride"
+      },
+      "CustomerResponseUbosItems": {
+        "type": "object",
+        "properties": {
+          "rejectionReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shareTokenStatus": {
+            "type": "string"
+          },
+          "attested": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vendor": {
+            "$ref": "#/components/schemas/VerificationVendor"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "isControllingPerson": {
+            "type": "boolean"
+          },
+          "ownershipPct": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "vendor",
+          "status",
+          "reference"
+        ],
+        "title": "CustomerResponseUbosItems"
+      },
+      "CustomerResponseChargebackProtectionOverrideLog": {
+        "type": "object",
+        "properties": {
+          "overriddenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "editorType": {
+            "$ref": "#/components/schemas/EditorType"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/OverrideMethod.CustomerOverride"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "CustomerResponseChargebackProtectionOverrideLog"
+      },
+      "CustomerResponseBlockConfigOverride": {
         "type": "object",
         "properties": {
           "maxDistinctTokensPer30Days": {
@@ -41205,10 +43664,106 @@
             "format": "double"
           }
         },
-        "description": "Per-customer overrides of merchant `blockConfig`. Only honored when they raise the effective limit.",
-        "title": "ICustomerWalletBlockConfigOverride"
+        "title": "CustomerResponseBlockConfigOverride"
       },
-      "ICustomerWallet": {
+      "CustomerResponseCustomerOverrideLimit": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "cents"
+        ],
+        "title": "CustomerResponseCustomerOverrideLimit"
+      },
+      "CustomerResponseOverrideExposureLimit": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "cents"
+        ],
+        "title": "CustomerResponseOverrideExposureLimit"
+      },
+      "CustomerMerchantReferenceBlockConfig": {
+        "type": "object",
+        "properties": {
+          "maxDistinctTokensPer30Days": {
+            "type": "number",
+            "format": "double"
+          },
+          "disableInvoiceWalletPayment": {
+            "type": "boolean"
+          },
+          "blockedBins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blockingRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IBlockingRule"
+            }
+          },
+          "bannedWithdrawalStates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/USState"
+            }
+          },
+          "whitelistedBinLocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Country"
+            }
+          }
+        },
+        "title": "CustomerMerchantReferenceBlockConfig"
+      },
+      "CustomerMerchantReference": {
+        "type": "object",
+        "properties": {
+          "merchantId": {
+            "type": "string"
+          },
+          "_id": {
+            "type": "string"
+          },
+          "blockConfig": {
+            "$ref": "#/components/schemas/CustomerMerchantReferenceBlockConfig"
+          },
+          "customerDefaultExposureLimit": {
+            "$ref": "#/components/schemas/Cents"
+          }
+        },
+        "required": [
+          "merchantId",
+          "_id"
+        ],
+        "title": "CustomerMerchantReference"
+      },
+      "CustomerResponseMerchant": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/components/schemas/CustomerMerchantReference"
+          }
+        ],
+        "description": "The merchant's id unless the merchant has submerchants or the caller is an admin.",
+        "title": "CustomerResponseMerchant"
+      },
+      "CustomerResponse": {
         "type": "object",
         "properties": {
           "email": {
@@ -41224,29 +43779,30 @@
           "blockchain": {
             "$ref": "#/components/schemas/Blockchain"
           },
-          "merchant": {
-            "$ref": "#/components/schemas/ICustomerWalletMerchant"
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           },
           "availability": {
-            "$ref": "#/components/schemas/IAvailability"
+            "$ref": "#/components/schemas/CustomerResponseAvailability"
           },
           "verification": {
-            "$ref": "#/components/schemas/Verification"
+            "$ref": "#/components/schemas/CustomerResponseVerification"
           },
           "geoBlockOverride": {
-            "$ref": "#/components/schemas/IGeoBlockOverride"
+            "$ref": "#/components/schemas/CustomerResponseGeoBlockOverride"
           },
           "ubos": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/UboEntry"
+              "$ref": "#/components/schemas/CustomerResponseUbosItems"
             }
-          },
-          "verisoul": {
-            "$ref": "#/components/schemas/ICustomerVerisoul_string_"
           },
           "customerInfo": {
             "$ref": "#/components/schemas/CustomerInfo"
+          },
+          "customerId": {
+            "type": "string"
           },
           "chargebackProtectionEnabled": {
             "type": "boolean"
@@ -41261,17 +43817,16 @@
             "type": "boolean"
           },
           "chargebackProtectionOverrideLog": {
-            "$ref": "#/components/schemas/CustomerOverrideAuditLog"
+            "$ref": "#/components/schemas/CustomerResponseChargebackProtectionOverrideLog"
           },
           "blockConfigOverride": {
-            "$ref": "#/components/schemas/ICustomerWalletBlockConfigOverride",
-            "description": "Per-customer overrides of merchant `blockConfig`. Only honored when they raise the effective limit."
+            "$ref": "#/components/schemas/CustomerResponseBlockConfigOverride"
           },
           "customerOverrideLimit": {
-            "$ref": "#/components/schemas/Cents"
+            "$ref": "#/components/schemas/CustomerResponseCustomerOverrideLimit"
           },
           "overrideExposureLimit": {
-            "$ref": "#/components/schemas/Cents"
+            "$ref": "#/components/schemas/CustomerResponseOverrideExposureLimit"
           },
           "fraudOverrideWhitelist": {
             "type": "boolean"
@@ -41279,23 +43834,23 @@
           "excludeBlockCardReuseAcrossCustomers": {
             "type": "boolean"
           },
-          "wallet": {
-            "type": "string"
+          "merchant": {
+            "$ref": "#/components/schemas/CustomerResponseMerchant",
+            "description": "The merchant's id unless the merchant has submerchants or the caller is an admin."
           }
         },
         "required": [
           "email",
           "createdAt",
           "_id",
-          "merchant",
           "availability",
+          "customerId",
           "chargebackProtectionEnabled",
           "failedAttemptSetting",
           "verificationSetting",
-          "wallet"
+          "merchant"
         ],
-        "description": "From T, pick a set of properties whose keys are in the union K",
-        "title": "ICustomerWallet"
+        "title": "CustomerResponse"
       },
       "Pick_DelegatedCryptoDestination.chain-or-token_": {
         "type": "object",
@@ -48980,24 +51535,6 @@
         ],
         "title": "WithdrawalResponseUserLocation"
       },
-      "WithdrawReviewStatus": {
-        "type": "string",
-        "enum": [
-          "in_review"
-        ],
-        "title": "WithdrawReviewStatus"
-      },
-      "WithdrawStatusWithReview": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/WithdrawStatus"
-          },
-          {
-            "$ref": "#/components/schemas/WithdrawReviewStatus"
-          }
-        ],
-        "title": "WithdrawStatusWithReview"
-      },
       "WithdrawalResponse": {
         "type": "object",
         "properties": {
@@ -49171,18 +51708,183 @@
         ],
         "title": "WithdrawTypeFilter"
       },
-      "mongoose.Types.ObjectId": {
+      "WatchlistStatus": {
         "type": "string",
-        "title": "mongoose.Types.ObjectId"
+        "enum": [
+          "Unknown",
+          "UnderReview",
+          "Passed",
+          "Blocked"
+        ],
+        "title": "WatchlistStatus"
       },
-      "Pick_IMerchant_mongoose.Types.ObjectId_._id-or-merchantId_": {
+      "UserWithdrawerResponseWalletsItems": {
+        "type": "object",
+        "properties": {
+          "blockchain": {
+            "$ref": "#/components/schemas/Blockchain"
+          },
+          "wallet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "blockchain",
+          "wallet"
+        ],
+        "title": "UserWithdrawerResponseWalletsItems"
+      },
+      "UserWithdrawerResponseAvailability": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/AvailabilitySource"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "editor": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AvailabilityStatus"
+          }
+        },
+        "required": [
+          "updatedAt",
+          "editor",
+          "reason",
+          "status"
+        ],
+        "title": "UserWithdrawerResponseAvailability"
+      },
+      "Currency.USD": {
+        "type": "string",
+        "enum": [
+          "USD"
+        ],
+        "title": "Currency.USD"
+      },
+      "Currency.EUR": {
+        "type": "string",
+        "enum": [
+          "EUR"
+        ],
+        "title": "Currency.EUR"
+      },
+      "Currency.GBP": {
+        "type": "string",
+        "enum": [
+          "GBP"
+        ],
+        "title": "Currency.GBP"
+      },
+      "Currency.BRL": {
+        "type": "string",
+        "enum": [
+          "BRL"
+        ],
+        "title": "Currency.BRL"
+      },
+      "Currency.CAD": {
+        "type": "string",
+        "enum": [
+          "CAD"
+        ],
+        "title": "Currency.CAD"
+      },
+      "WithdrawCurrency": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Currency.USD"
+          },
+          {
+            "$ref": "#/components/schemas/Currency.EUR"
+          },
+          {
+            "$ref": "#/components/schemas/Currency.GBP"
+          },
+          {
+            "$ref": "#/components/schemas/Currency.BRL"
+          },
+          {
+            "$ref": "#/components/schemas/Currency.CAD"
+          }
+        ],
+        "title": "WithdrawCurrency"
+      },
+      "UserWithdrawerResponseVerification": {
+        "type": "object",
+        "properties": {
+          "rejectionReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shareTokenStatus": {
+            "type": "string"
+          },
+          "attested": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vendor": {
+            "$ref": "#/components/schemas/VerificationVendor"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "reference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendor",
+          "status",
+          "reference"
+        ],
+        "title": "UserWithdrawerResponseVerification"
+      },
+      "UserWithdrawerResponseGeoBlockOverride": {
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setBy": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "setAt",
+          "setBy",
+          "reason"
+        ],
+        "title": "UserWithdrawerResponseGeoBlockOverride"
+      },
+      "Pick_ExternalMerchantResponse._id-or-merchantId_": {
         "type": "object",
         "properties": {
           "merchantId": {
             "type": "string"
           },
           "_id": {
-            "$ref": "#/components/schemas/mongoose.Types.ObjectId"
+            "type": "string"
           }
         },
         "required": [
@@ -49190,20 +51892,357 @@
           "_id"
         ],
         "description": "From T, pick a set of properties whose keys are in the union K",
-        "title": "Pick_IMerchant_mongoose.Types.ObjectId_._id-or-merchantId_"
+        "title": "Pick_ExternalMerchantResponse._id-or-merchantId_"
       },
-      "WithMerchantRef_IWithdrawer_mongoose.Types.ObjectId__": {
+      "UserWithdrawerResponseMerchant": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/components/schemas/Pick_ExternalMerchantResponse._id-or-merchantId_"
+          }
+        ],
+        "description": "The merchant's id when the record was not populated.",
+        "title": "UserWithdrawerResponseMerchant"
+      },
+      "UserWithdrawerResponse": {
         "type": "object",
         "properties": {
+          "user": {
+            "type": "boolean"
+          },
+          "country": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "_id": {
+            "type": "string"
+          },
+          "wallet": {
+            "type": "string"
+          },
+          "blockchain": {
+            "$ref": "#/components/schemas/Blockchain"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "watchlistExempt": {
+            "$ref": "#/components/schemas/WatchlistStatus"
+          },
+          "wallets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserWithdrawerResponseWalletsItems"
+            }
+          },
+          "availability": {
+            "$ref": "#/components/schemas/UserWithdrawerResponseAvailability"
+          },
+          "originalCurrency": {
+            "$ref": "#/components/schemas/WithdrawCurrency"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/UserWithdrawerResponseVerification"
+          },
+          "riskScoreOverride": {
+            "type": "boolean"
+          },
+          "geoBlockOverride": {
+            "$ref": "#/components/schemas/UserWithdrawerResponseGeoBlockOverride"
+          },
+          "blockCardReuseExempt": {
+            "type": "boolean"
+          },
+          "duplicateIdentityExempt": {
+            "type": "boolean"
+          },
           "merchant": {
-            "$ref": "#/components/schemas/Pick_IMerchant_mongoose.Types.ObjectId_._id-or-merchantId_"
+            "$ref": "#/components/schemas/UserWithdrawerResponseMerchant",
+            "description": "The merchant's id when the record was not populated."
           }
         },
         "required": [
+          "user",
+          "country",
+          "email",
+          "currency",
+          "_id",
+          "wallet",
+          "blockchain",
+          "watchlistExempt",
+          "availability",
+          "verification",
+          "riskScoreOverride",
           "merchant"
         ],
-        "description": "From T, pick a set of properties whose keys are in the union K",
-        "title": "WithMerchantRef_IWithdrawer_mongoose.Types.ObjectId__"
+        "title": "UserWithdrawerResponse"
+      },
+      "BusinessWithdrawerResponseWalletsItems": {
+        "type": "object",
+        "properties": {
+          "blockchain": {
+            "$ref": "#/components/schemas/Blockchain"
+          },
+          "wallet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "blockchain",
+          "wallet"
+        ],
+        "title": "BusinessWithdrawerResponseWalletsItems"
+      },
+      "BusinessWithdrawerResponseAvailability": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/AvailabilitySource"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "editor": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AvailabilityStatus"
+          }
+        },
+        "required": [
+          "updatedAt",
+          "editor",
+          "reason",
+          "status"
+        ],
+        "title": "BusinessWithdrawerResponseAvailability"
+      },
+      "BusinessWithdrawerResponseVerification": {
+        "type": "object",
+        "properties": {
+          "rejectionReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shareTokenStatus": {
+            "type": "string"
+          },
+          "attested": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vendor": {
+            "$ref": "#/components/schemas/VerificationVendor"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "reference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendor",
+          "status",
+          "reference"
+        ],
+        "title": "BusinessWithdrawerResponseVerification"
+      },
+      "BusinessWithdrawerResponseGeoBlockOverride": {
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setBy": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "setAt",
+          "setBy",
+          "reason"
+        ],
+        "title": "BusinessWithdrawerResponseGeoBlockOverride"
+      },
+      "BusinessWithdrawerResponseUbosItems": {
+        "type": "object",
+        "properties": {
+          "rejectionReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shareTokenStatus": {
+            "type": "string"
+          },
+          "attested": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vendor": {
+            "$ref": "#/components/schemas/VerificationVendor"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "isControllingPerson": {
+            "type": "boolean"
+          },
+          "ownershipPct": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "vendor",
+          "status",
+          "reference"
+        ],
+        "title": "BusinessWithdrawerResponseUbosItems"
+      },
+      "BusinessWithdrawerResponseMerchant": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/components/schemas/Pick_ExternalMerchantResponse._id-or-merchantId_"
+          }
+        ],
+        "description": "The merchant's id when the record was not populated.",
+        "title": "BusinessWithdrawerResponseMerchant"
+      },
+      "BusinessWithdrawerResponse": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "_id": {
+            "type": "string"
+          },
+          "wallet": {
+            "type": "string"
+          },
+          "blockchain": {
+            "$ref": "#/components/schemas/Blockchain"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "wallets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessWithdrawerResponseWalletsItems"
+            }
+          },
+          "availability": {
+            "$ref": "#/components/schemas/BusinessWithdrawerResponseAvailability"
+          },
+          "originalCurrency": {
+            "$ref": "#/components/schemas/WithdrawCurrency"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/BusinessWithdrawerResponseVerification"
+          },
+          "riskScoreOverride": {
+            "type": "boolean"
+          },
+          "geoBlockOverride": {
+            "$ref": "#/components/schemas/BusinessWithdrawerResponseGeoBlockOverride"
+          },
+          "blockCardReuseExempt": {
+            "type": "boolean"
+          },
+          "duplicateIdentityExempt": {
+            "type": "boolean"
+          },
+          "business": {
+            "type": "boolean"
+          },
+          "ubos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessWithdrawerResponseUbosItems"
+            }
+          },
+          "merchant": {
+            "$ref": "#/components/schemas/BusinessWithdrawerResponseMerchant",
+            "description": "The merchant's id when the record was not populated."
+          }
+        },
+        "required": [
+          "country",
+          "email",
+          "currency",
+          "_id",
+          "wallet",
+          "blockchain",
+          "availability",
+          "verification",
+          "riskScoreOverride",
+          "business",
+          "ubos",
+          "merchant"
+        ],
+        "title": "BusinessWithdrawerResponse"
+      },
+      "WithdrawerResponse": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/UserWithdrawerResponse"
+          },
+          {
+            "$ref": "#/components/schemas/BusinessWithdrawerResponse"
+          }
+        ],
+        "title": "WithdrawerResponse"
       },
       "PassiveDepositAddressListItemStatus": {
         "type": "string",
@@ -49574,90 +52613,6 @@
           "email"
         ],
         "title": "ManagedAccountRequest"
-      },
-      "IWithdrawerMerchant": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "$ref": "#/components/schemas/IMerchant_string_"
-          }
-        ],
-        "title": "IWithdrawerMerchant"
-      },
-      "IWithdrawer": {
-        "type": "object",
-        "properties": {
-          "_id": {
-            "type": "string"
-          },
-          "wallet": {
-            "type": "string"
-          },
-          "blockchain": {
-            "$ref": "#/components/schemas/Blockchain"
-          },
-          "wallets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IWallet"
-            },
-            "deprecated": true
-          },
-          "email": {
-            "type": "string"
-          },
-          "availability": {
-            "$ref": "#/components/schemas/IAvailability"
-          },
-          "currency": {
-            "$ref": "#/components/schemas/Currency"
-          },
-          "originalCurrency": {
-            "$ref": "#/components/schemas/WithdrawCurrency"
-          },
-          "merchant": {
-            "$ref": "#/components/schemas/IWithdrawerMerchant"
-          },
-          "verification": {
-            "$ref": "#/components/schemas/Verification"
-          },
-          "riskScoreOverride": {
-            "type": "boolean"
-          },
-          "country": {
-            "type": "string"
-          },
-          "geoBlockOverride": {
-            "$ref": "#/components/schemas/IGeoBlockOverride"
-          },
-          "blockCardReuseExempt": {
-            "type": "boolean",
-            "description": "When true, this withdrawer is exempt from the merchant\n`banDuplicateAccounts` re-use check, so it may add an account that another\nwithdrawer already uses without being blocked (423 `PAYMENT_METHOD_IN_USE`)."
-          },
-          "duplicateIdentityExempt": {
-            "type": "boolean",
-            "description": "When true, the merchant's `duplicateWithdrawerPolicy` never blocks this\nwithdrawer for sharing a verified identity with another withdrawer. It\nstill counts as a match when checking other withdrawers."
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "_id",
-          "wallet",
-          "blockchain",
-          "email",
-          "availability",
-          "currency",
-          "merchant",
-          "verification",
-          "riskScoreOverride",
-          "country"
-        ],
-        "title": "IWithdrawer"
       },
       "EmbeddedGroup": {
         "type": "object",
@@ -50530,6 +53485,10 @@
           "jobId"
         ],
         "title": "Refund_RetryRefund_Response_200"
+      },
+      "mongoose.Types.ObjectId": {
+        "type": "string",
+        "title": "mongoose.Types.ObjectId"
       },
       "IMerchantMongooseTypesObjectIdWithdrawFees": {
         "type": "object",
@@ -51766,6 +54725,10 @@
           },
           "verisoul": {
             "$ref": "#/components/schemas/ICustomerVerisoul_mongoose.Types.ObjectId_"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -52958,29 +55921,6 @@
         ],
         "title": "ListRfisRequestUnauthorizedError"
       },
-      "Industry": {
-        "type": "string",
-        "enum": [
-          "cryptocurrency",
-          "educationTraining",
-          "foodBeverage",
-          "gameOfSkillChance",
-          "healthcareWellness",
-          "nonProfit",
-          "predictionMarkets",
-          "professionalServices",
-          "remittance",
-          "retailEcommerce",
-          "Sports / Recreation",
-          "supplements",
-          "sweepstakes",
-          "technologyDigitalServices",
-          "tradingCardPlatform",
-          "travelHospitality",
-          "other"
-        ],
-        "title": "Industry"
-      },
       "IsvSettlementWallet": {
         "type": "object",
         "properties": {
@@ -53007,67 +55947,6 @@
       "CreateSubmerchantBody": {
         "type": "object",
         "properties": {
-          "dba": {
-            "type": "string",
-            "description": "Doing-business-as name, or the legal name if there is none."
-          },
-          "industry": {
-            "$ref": "#/components/schemas/Industry"
-          },
-          "businessEmail": {
-            "type": "string"
-          },
-          "billingEmail": {
-            "type": "string",
-            "description": "Leave out when `billingEmailSameAsBusinessEmail` is true."
-          },
-          "billingEmailSameAsBusinessEmail": {
-            "type": "boolean",
-            "description": "Copies `businessEmail` into the billing email. Requires `businessEmail`."
-          },
-          "businessPhoneNumber": {
-            "type": "string",
-            "description": "At least 4 digits."
-          },
-          "businessPhoneCountryCode": {
-            "type": "string",
-            "description": "For example `+1`."
-          },
-          "websiteUrls": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "1 to 5 live website URLs. Replaces any previously sent list."
-          },
-          "developmentUrls": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Up to 5 staging or development URLs. Replaces any previously sent list."
-          },
-          "privacyPolicyUrl": {
-            "type": "string"
-          },
-          "termsOfServiceUrl": {
-            "type": "string"
-          },
-          "returnPolicyUrl": {
-            "type": "string"
-          },
-          "payinMethods": {
-            "type": "string",
-            "description": "Comma-separated pay-in method keys, for example `card,applePay,ach`."
-          },
-          "payoutMethods": {
-            "type": "string",
-            "description": "Comma-separated payout method keys, for example `standard,card`."
-          },
-          "endUserJurisdictions": {
-            "type": "string",
-            "description": "Comma-separated regions the sub-merchant's customers are in, for example `US,EU,UK`."
-          },
           "merchantId": {
             "type": "string",
             "description": "Your identifier for the sub-merchant: 3 to 50 letters, numbers and\nhyphens, unique across Coinflow. Stored in lowercase: send the\n`merchantId` returned in the response as `x-coinflow-submerchant-id` on\nlater calls."
@@ -53085,23 +55964,6 @@
           "email"
         ],
         "title": "CreateSubmerchantBody"
-      },
-      "SubmerchantFieldWarning": {
-        "type": "object",
-        "properties": {
-          "field": {
-            "type": "string",
-            "description": "The request field the warning is about."
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "field",
-          "message"
-        ],
-        "title": "SubmerchantFieldWarning"
       },
       "IsvSettlementWalletResponse": {
         "type": "object",
@@ -53122,87 +55984,12 @@
       "CreateSubmerchantResponse": {
         "type": "object",
         "properties": {
-          "products": {
-            "type": "string"
-          },
-          "endUserJurisdictions": {
-            "type": "string"
-          },
-          "payoutMethods": {
-            "type": "string"
-          },
-          "payinMethods": {
-            "type": "string"
-          },
-          "returnPolicyUrl": {
-            "type": "string"
-          },
-          "termsOfServiceUrl": {
-            "type": "string"
-          },
-          "privacyPolicyUrl": {
-            "type": "string"
-          },
-          "developmentWebsiteDetails": {
-            "type": "string"
-          },
-          "developmentUrl5": {
-            "type": "string"
-          },
-          "developmentUrl4": {
-            "type": "string"
-          },
-          "developmentUrl3": {
-            "type": "string"
-          },
-          "developmentUrl2": {
-            "type": "string"
-          },
-          "developmentUrl": {
-            "type": "string"
-          },
-          "websiteUrl5": {
-            "type": "string"
-          },
-          "websiteUrl4": {
-            "type": "string"
-          },
-          "websiteUrl3": {
-            "type": "string"
-          },
-          "websiteUrl2": {
-            "type": "string"
-          },
-          "websiteUrl": {
-            "type": "string"
-          },
-          "businessPhoneCountryCode": {
-            "type": "string"
-          },
-          "businessPhoneNumber": {
-            "type": "string"
-          },
-          "billingEmail": {
-            "type": "string"
-          },
-          "businessEmail": {
-            "type": "string"
-          },
-          "industry": {
-            "$ref": "#/components/schemas/Industry"
-          },
-          "dba": {
-            "type": "string"
-          },
-          "warnings": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SubmerchantFieldWarning"
-            },
-            "description": "Values that were accepted but not shown to the sub-merchant, for example\na field that isn't part of its onboarding application or a pay-in method\nthat isn't supported. Left out when there are none."
-          },
           "settlementWallet": {
             "$ref": "#/components/schemas/IsvSettlementWalletResponse"
+          },
+          "globalOnboarding": {
+            "type": "boolean",
+            "description": "Whether the sub-merchant is on the global onboarding application. Only\nthose sub-merchants have an onboarding profile."
           },
           "email": {
             "type": "string"
@@ -53212,6 +55999,7 @@
           }
         },
         "required": [
+          "globalOnboarding",
           "email",
           "merchantId"
         ],
@@ -53251,6 +56039,18 @@
           "msg"
         ],
         "title": "CreateSubmerchantRequestTooManyRequestsError"
+      },
+      "GetSubmerchantOnboardingRequestNotFoundError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "msg"
+        ],
+        "title": "GetSubmerchantOnboardingRequestNotFoundError"
       },
       "SubMerchant_GetOnboardingToken_Response_200": {
         "type": "object",
@@ -53688,7 +56488,106 @@
         ],
         "title": "GetSubmerchantProfileRequestNotFoundError"
       },
-      "GetSubmerchantProfileRequestConflictError": {
+      "SubmerchantProfileErrorCode": {
+        "type": "string",
+        "enum": [
+          "invalid_value",
+          "option_not_allowed",
+          "field_locked",
+          "invalid_policy",
+          "policy_less_strict",
+          "missing_required_field",
+          "submerchant_profile_submitted",
+          "submerchant_profile_unavailable"
+        ],
+        "title": "SubmerchantProfileErrorCode"
+      },
+      "SubmerchantProfileError": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "The slug of the field the error is about. Left out when it isn't about one field."
+          },
+          "code": {
+            "$ref": "#/components/schemas/SubmerchantProfileErrorCode"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "SubmerchantProfileError"
+      },
+      "SubmerchantProfileErrorCode.Unavailable": {
+        "type": "string",
+        "enum": [
+          "submerchant_profile_unavailable"
+        ],
+        "title": "SubmerchantProfileErrorCode.Unavailable"
+      },
+      "SubmerchantProfileErrorCode.Submitted": {
+        "type": "string",
+        "enum": [
+          "submerchant_profile_submitted"
+        ],
+        "title": "SubmerchantProfileErrorCode.Submitted"
+      },
+      "SubmerchantProfileConflictErrorCode": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SubmerchantProfileErrorCode.Unavailable"
+          },
+          {
+            "$ref": "#/components/schemas/SubmerchantProfileErrorCode.Submitted"
+          }
+        ],
+        "title": "SubmerchantProfileConflictErrorCode"
+      },
+      "SubmerchantProfileConflictError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmerchantProfileError"
+            },
+            "description": "Every error in the request, one per field where it's about a field."
+          },
+          "code": {
+            "$ref": "#/components/schemas/SubmerchantProfileConflictErrorCode"
+          }
+        },
+        "required": [
+          "msg",
+          "errors",
+          "code"
+        ],
+        "title": "SubmerchantProfileConflictError"
+      },
+      "SetSubmerchantSettlementWalletResponse": {
+        "type": "object",
+        "properties": {
+          "merchantId": {
+            "type": "string"
+          },
+          "settlementWallet": {
+            "$ref": "#/components/schemas/IsvSettlementWalletResponse"
+          }
+        },
+        "required": [
+          "merchantId",
+          "settlementWallet"
+        ],
+        "title": "SetSubmerchantSettlementWalletResponse"
+      },
+      "SetSubmerchantSettlementWalletRequestBadRequestError": {
         "type": "object",
         "properties": {
           "msg": {
@@ -53698,7 +56597,43 @@
         "required": [
           "msg"
         ],
-        "title": "GetSubmerchantProfileRequestConflictError"
+        "title": "SetSubmerchantSettlementWalletRequestBadRequestError"
+      },
+      "SetSubmerchantSettlementWalletRequestUnauthorizedError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "msg"
+        ],
+        "title": "SetSubmerchantSettlementWalletRequestUnauthorizedError"
+      },
+      "SetSubmerchantSettlementWalletRequestNotFoundError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "msg"
+        ],
+        "title": "SetSubmerchantSettlementWalletRequestNotFoundError"
+      },
+      "SetSubmerchantSettlementWalletRequestConflictError": {
+        "type": "object",
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "msg"
+        ],
+        "title": "SetSubmerchantSettlementWalletRequestConflictError"
       },
       "SubmerchantProfileSubmitResponse": {
         "type": "object",
@@ -53734,6 +56669,13 @@
           "msg": {
             "type": "string"
           },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmerchantProfileError"
+            },
+            "description": "Every error in the request, one per field where it's about a field."
+          },
           "missingFields": {
             "type": "array",
             "items": {
@@ -53744,6 +56686,7 @@
         },
         "required": [
           "msg",
+          "errors",
           "missingFields"
         ],
         "title": "SubmerchantProfileMissingFieldsError"
@@ -53759,230 +56702,6 @@
           "msg"
         ],
         "title": "SubmitSubmerchantProfileRequestNotFoundError"
-      },
-      "SubmitSubmerchantProfileRequestConflictError": {
-        "type": "object",
-        "properties": {
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "msg"
-        ],
-        "title": "SubmitSubmerchantProfileRequestConflictError"
-      },
-      "PatchSubmerchantBody": {
-        "type": "object",
-        "properties": {
-          "dba": {
-            "type": "string",
-            "description": "Doing-business-as name, or the legal name if there is none."
-          },
-          "industry": {
-            "$ref": "#/components/schemas/Industry"
-          },
-          "businessEmail": {
-            "type": "string"
-          },
-          "billingEmail": {
-            "type": "string",
-            "description": "Leave out when `billingEmailSameAsBusinessEmail` is true."
-          },
-          "billingEmailSameAsBusinessEmail": {
-            "type": "boolean",
-            "description": "Copies `businessEmail` into the billing email. Requires `businessEmail`."
-          },
-          "businessPhoneNumber": {
-            "type": "string",
-            "description": "At least 4 digits."
-          },
-          "businessPhoneCountryCode": {
-            "type": "string",
-            "description": "For example `+1`."
-          },
-          "websiteUrls": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "1 to 5 live website URLs. Replaces any previously sent list."
-          },
-          "developmentUrls": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Up to 5 staging or development URLs. Replaces any previously sent list."
-          },
-          "privacyPolicyUrl": {
-            "type": "string"
-          },
-          "termsOfServiceUrl": {
-            "type": "string"
-          },
-          "returnPolicyUrl": {
-            "type": "string"
-          },
-          "payinMethods": {
-            "type": "string",
-            "description": "Comma-separated pay-in method keys, for example `card,applePay,ach`."
-          },
-          "payoutMethods": {
-            "type": "string",
-            "description": "Comma-separated payout method keys, for example `standard,card`."
-          },
-          "endUserJurisdictions": {
-            "type": "string",
-            "description": "Comma-separated regions the sub-merchant's customers are in, for example `US,EU,UK`."
-          },
-          "settlementWallet": {
-            "$ref": "#/components/schemas/IsvSettlementWallet"
-          }
-        },
-        "title": "PatchSubmerchantBody"
-      },
-      "PatchSubmerchantResponse": {
-        "type": "object",
-        "properties": {
-          "products": {
-            "type": "string"
-          },
-          "endUserJurisdictions": {
-            "type": "string"
-          },
-          "payoutMethods": {
-            "type": "string"
-          },
-          "payinMethods": {
-            "type": "string"
-          },
-          "returnPolicyUrl": {
-            "type": "string"
-          },
-          "termsOfServiceUrl": {
-            "type": "string"
-          },
-          "privacyPolicyUrl": {
-            "type": "string"
-          },
-          "developmentWebsiteDetails": {
-            "type": "string"
-          },
-          "developmentUrl5": {
-            "type": "string"
-          },
-          "developmentUrl4": {
-            "type": "string"
-          },
-          "developmentUrl3": {
-            "type": "string"
-          },
-          "developmentUrl2": {
-            "type": "string"
-          },
-          "developmentUrl": {
-            "type": "string"
-          },
-          "websiteUrl5": {
-            "type": "string"
-          },
-          "websiteUrl4": {
-            "type": "string"
-          },
-          "websiteUrl3": {
-            "type": "string"
-          },
-          "websiteUrl2": {
-            "type": "string"
-          },
-          "websiteUrl": {
-            "type": "string"
-          },
-          "businessPhoneCountryCode": {
-            "type": "string"
-          },
-          "businessPhoneNumber": {
-            "type": "string"
-          },
-          "billingEmail": {
-            "type": "string"
-          },
-          "businessEmail": {
-            "type": "string"
-          },
-          "industry": {
-            "$ref": "#/components/schemas/Industry"
-          },
-          "dba": {
-            "type": "string"
-          },
-          "warnings": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SubmerchantFieldWarning"
-            },
-            "description": "Values that were accepted but not shown to the sub-merchant, for example\na field that isn't part of its onboarding application or a pay-in method\nthat isn't supported. Left out when there are none."
-          },
-          "settlementWallet": {
-            "$ref": "#/components/schemas/IsvSettlementWalletResponse"
-          },
-          "merchantId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "merchantId"
-        ],
-        "title": "PatchSubmerchantResponse"
-      },
-      "UpdateSubmerchantRequestBadRequestError": {
-        "type": "object",
-        "properties": {
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "msg"
-        ],
-        "title": "UpdateSubmerchantRequestBadRequestError"
-      },
-      "UpdateSubmerchantRequestForbiddenError": {
-        "type": "object",
-        "properties": {
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "msg"
-        ],
-        "title": "UpdateSubmerchantRequestForbiddenError"
-      },
-      "UpdateSubmerchantRequestNotFoundError": {
-        "type": "object",
-        "properties": {
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "msg"
-        ],
-        "title": "UpdateSubmerchantRequestNotFoundError"
-      },
-      "UpdateSubmerchantRequestConflictError": {
-        "type": "object",
-        "properties": {
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "msg"
-        ],
-        "title": "UpdateSubmerchantRequestConflictError"
       },
       "SubmerchantProfileUpdateBodyFields": {
         "type": "object",
@@ -54009,6 +56728,23 @@
           }
         },
         "title": "SubmerchantProfileUpdateBody"
+      },
+      "SubmerchantFieldWarning": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "The request field the warning is about."
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ],
+        "title": "SubmerchantFieldWarning"
       },
       "SubmerchantProfileUpdateResponse": {
         "type": "object",
@@ -54041,29 +56777,25 @@
         ],
         "title": "SubmerchantProfileUpdateResponse"
       },
-      "UpdateSubmerchantProfileRequestBadRequestError": {
+      "SubmerchantProfileErrorResponse": {
         "type": "object",
         "properties": {
           "msg": {
             "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmerchantProfileError"
+            },
+            "description": "Every error in the request, one per field where it's about a field."
           }
         },
         "required": [
-          "msg"
+          "msg",
+          "errors"
         ],
-        "title": "UpdateSubmerchantProfileRequestBadRequestError"
-      },
-      "UpdateSubmerchantProfileRequestForbiddenError": {
-        "type": "object",
-        "properties": {
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "msg"
-        ],
-        "title": "UpdateSubmerchantProfileRequestForbiddenError"
+        "title": "SubmerchantProfileErrorResponse"
       },
       "UpdateSubmerchantProfileRequestNotFoundError": {
         "type": "object",
@@ -54076,18 +56808,6 @@
           "msg"
         ],
         "title": "UpdateSubmerchantProfileRequestNotFoundError"
-      },
-      "UpdateSubmerchantProfileRequestConflictError": {
-        "type": "object",
-        "properties": {
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "msg"
-        ],
-        "title": "UpdateSubmerchantProfileRequestConflictError"
       },
       "SubscriptionAchSetup": {
         "type": "object",
@@ -54461,6 +57181,22 @@
         ],
         "title": "AddBankAccountArgs"
       },
+      "IWallet": {
+        "type": "object",
+        "properties": {
+          "wallet": {
+            "type": "string"
+          },
+          "blockchain": {
+            "$ref": "#/components/schemas/Blockchain"
+          }
+        },
+        "required": [
+          "wallet",
+          "blockchain"
+        ],
+        "title": "IWallet"
+      },
       "IWithdrawerWithAccountsMerchant": {
         "oneOf": [
           {
@@ -54750,6 +57486,10 @@
             "description": "When true, the merchant's `duplicateWithdrawerPolicy` never blocks this\nwithdrawer for sharing a verified identity with another withdrawer. It\nstill counts as a match when checking other withdrawers."
           },
           "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
             "type": "string",
             "format": "date-time"
           },
@@ -55740,6 +58480,94 @@
         ],
         "title": "GetWithdrawerResponse"
       },
+      "IWithdrawerMerchant": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/components/schemas/IMerchant_string_"
+          }
+        ],
+        "title": "IWithdrawerMerchant"
+      },
+      "IWithdrawer": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string"
+          },
+          "wallet": {
+            "type": "string"
+          },
+          "blockchain": {
+            "$ref": "#/components/schemas/Blockchain"
+          },
+          "wallets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IWallet"
+            },
+            "deprecated": true
+          },
+          "email": {
+            "type": "string"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/IAvailability"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "originalCurrency": {
+            "$ref": "#/components/schemas/WithdrawCurrency"
+          },
+          "merchant": {
+            "$ref": "#/components/schemas/IWithdrawerMerchant"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/Verification"
+          },
+          "riskScoreOverride": {
+            "type": "boolean"
+          },
+          "country": {
+            "type": "string"
+          },
+          "geoBlockOverride": {
+            "$ref": "#/components/schemas/IGeoBlockOverride"
+          },
+          "blockCardReuseExempt": {
+            "type": "boolean",
+            "description": "When true, this withdrawer is exempt from the merchant\n`banDuplicateAccounts` re-use check, so it may add an account that another\nwithdrawer already uses without being blocked (423 `PAYMENT_METHOD_IN_USE`)."
+          },
+          "duplicateIdentityExempt": {
+            "type": "boolean",
+            "description": "When true, the merchant's `duplicateWithdrawerPolicy` never blocks this\nwithdrawer for sharing a verified identity with another withdrawer. It\nstill counts as a match when checking other withdrawers."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "_id",
+          "wallet",
+          "blockchain",
+          "email",
+          "availability",
+          "currency",
+          "merchant",
+          "verification",
+          "riskScoreOverride",
+          "country"
+        ],
+        "title": "IWithdrawer"
+      },
       "WithdrawerVerificationRequiredResponse": {
         "type": "object",
         "properties": {
@@ -56044,6 +58872,10 @@
             "type": "string",
             "format": "date-time"
           },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
           "business": {
             "type": "boolean"
           },
@@ -56155,6 +58987,41 @@
         ],
         "title": "IBackwardUserMerchant"
       },
+      "DwollaVerificationStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "verified",
+          "retry",
+          "document",
+          "suspended"
+        ],
+        "title": "DwollaVerificationStatus"
+      },
+      "DwollaWithdrawerInfo": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DwollaVerificationStatus"
+          },
+          "acceptedTerms": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/Verification"
+          }
+        },
+        "required": [
+          "customerId",
+          "status",
+          "acceptedTerms"
+        ],
+        "title": "DwollaWithdrawerInfo"
+      },
       "IBackwardUser": {
         "type": "object",
         "properties": {
@@ -56209,6 +59076,10 @@
             "description": "When true, the merchant's `duplicateWithdrawerPolicy` never blocks this\nwithdrawer for sharing a verified identity with another withdrawer. It\nstill counts as a match when checking other withdrawers."
           },
           "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
             "type": "string",
             "format": "date-time"
           },
