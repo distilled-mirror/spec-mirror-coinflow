@@ -9294,7 +9294,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Pick_ILocalBankAccount.Exclude_keyofILocalBankAccount.accountHash-or-vendorData__"
+                  "$ref": "#/components/schemas/Pick_ILocalBankAccount.Exclude_keyofILocalBankAccount.accountHash-or-vendorData-or-borderlessPayees__"
                 }
               }
             }
@@ -20759,6 +20759,12 @@
           },
           "businessType": {
             "$ref": "#/components/schemas/CrbBusinessType"
+          },
+          "p2cVisaEnabled": {
+            "type": "boolean"
+          },
+          "p2cMastercardEnabled": {
+            "type": "boolean"
           }
         },
         "description": "The merchant's CRB banking identity. CRB is onboarded manually in CRB's\ndashboard — these values are pasted into our merchant dashboard and\nverified live against CRB before being persisted.",
@@ -57450,14 +57456,14 @@
         "description": "From T, pick a set of properties whose keys are in the union K",
         "title": "Pick_IEftAccount.Exclude_keyofIEftAccount.vendorData__"
       },
-      "PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataKind": {
+      "PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataOrBorderlessPayeesKind": {
         "type": "string",
         "enum": [
           "localBank"
         ],
-        "title": "PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataKind"
+        "title": "PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataOrBorderlessPayeesKind"
       },
-      "Pick_ILocalBankAccount.Exclude_keyofILocalBankAccount.accountHash-or-vendorData__": {
+      "Pick_ILocalBankAccount.Exclude_keyofILocalBankAccount.accountHash-or-vendorData-or-borderlessPayees__": {
         "type": "object",
         "properties": {
           "country": {
@@ -57480,7 +57486,7 @@
             "type": "string"
           },
           "kind": {
-            "$ref": "#/components/schemas/PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataKind"
+            "$ref": "#/components/schemas/PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataOrBorderlessPayeesKind"
           },
           "accountHolderName": {
             "type": "string"
@@ -57503,7 +57509,7 @@
           "fields"
         ],
         "description": "From T, pick a set of properties whose keys are in the union K",
-        "title": "Pick_ILocalBankAccount.Exclude_keyofILocalBankAccount.accountHash-or-vendorData__"
+        "title": "Pick_ILocalBankAccount.Exclude_keyofILocalBankAccount.accountHash-or-vendorData-or-borderlessPayees__"
       },
       "IWithdrawerMobileAccountType": {
         "type": "string",
@@ -57658,7 +57664,7 @@
           "localBankAccounts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Pick_ILocalBankAccount.Exclude_keyofILocalBankAccount.accountHash-or-vendorData__"
+              "$ref": "#/components/schemas/Pick_ILocalBankAccount.Exclude_keyofILocalBankAccount.accountHash-or-vendorData-or-borderlessPayees__"
             }
           },
           "venmo": {
