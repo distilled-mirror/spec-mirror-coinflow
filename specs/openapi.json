@@ -387,6 +387,7 @@
           {
             "name": "x-device-id",
             "in": "header",
+            "description": "Required if chargeback protection is enabled on your account. Send the value returned by the Coinflow Fraud SDK, unchanged. Without it, checkout can fail with a 400.",
             "required": false,
             "schema": {
               "type": "string"
@@ -557,7 +558,7 @@
           {
             "name": "x-device-id",
             "in": "header",
-            "description": "- (Optional) If you are using Coinflow Chargeback Protection, you must pass the device id of the customer's device.",
+            "description": "Required if chargeback protection is enabled on your account. Send the value returned by the Coinflow Fraud SDK, unchanged. Without it, checkout can fail with a 400.",
             "required": false,
             "schema": {
               "type": "string"
@@ -735,6 +736,7 @@
           {
             "name": "x-device-id",
             "in": "header",
+            "description": "Required if chargeback protection is enabled on your account. Send the value returned by the Coinflow Fraud SDK, unchanged. Without it, checkout can fail with a 400.",
             "required": false,
             "schema": {
               "type": "string"
@@ -1374,6 +1376,7 @@
           {
             "name": "x-device-id",
             "in": "header",
+            "description": "Required if chargeback protection is enabled on your account. Send the value returned by the Coinflow Fraud SDK, unchanged. Without it, checkout can fail with a 400.",
             "required": false,
             "schema": {
               "type": "string"
@@ -2013,7 +2016,7 @@
           {
             "name": "x-device-id",
             "in": "header",
-            "description": "- (Optional) If you are using Coinflow Chargeback Protection, you must pass the device id of the customer's device.",
+            "description": "Required if chargeback protection is enabled on your account. Send the value returned by the Coinflow Fraud SDK, unchanged. Without it, checkout can fail with a 400.",
             "required": false,
             "schema": {
               "type": "string"
@@ -23892,6 +23895,43 @@
         ],
         "title": "CardPayoutProvider"
       },
+      "Partial_Record_CardPayoutProvider.CardType-Array__": {
+        "type": "object",
+        "properties": {
+          "aptpay": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardType"
+            }
+          },
+          "checkbook": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardType"
+            }
+          },
+          "citcon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardType"
+            }
+          },
+          "crb": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardType"
+            }
+          },
+          "MOCK": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardType"
+            }
+          }
+        },
+        "description": "Make all properties in T optional",
+        "title": "Partial_Record_CardPayoutProvider.CardType-Array__"
+      },
       "ApplePayPayoutProvider": {
         "type": "string",
         "enum": [
@@ -25129,6 +25169,9 @@
             "items": {
               "$ref": "#/components/schemas/CardPayoutProvider"
             }
+          },
+          "p2cPayoutCardNetworks": {
+            "$ref": "#/components/schemas/Partial_Record_CardPayoutProvider.CardType-Array__"
           },
           "p2cPayoutProvider": {
             "$ref": "#/components/schemas/CardPayoutProvider"
@@ -40470,6 +40513,23 @@
         "description": "Why a payout is sent at a slower speed than the one requested.",
         "title": "WithdrawSpeedChangeReason"
       },
+      "WithdrawFailureCode": {
+        "type": "string",
+        "enum": [
+          "speed_not_supported",
+          "invalid_account",
+          "account_closed",
+          "account_frozen",
+          "account_restricted",
+          "rejected_by_receiver",
+          "timed_out",
+          "processing_error",
+          "duplicate",
+          "unknown"
+        ],
+        "description": "Why a withdraw failed. A stable merchant contract: never carries provider text.",
+        "title": "WithdrawFailureCode"
+      },
       "SubjectPayoutResponseUserLocation": {
         "type": "object",
         "properties": {
@@ -40590,6 +40650,9 @@
           },
           "detailMessage": {
             "type": "string"
+          },
+          "failureCode": {
+            "$ref": "#/components/schemas/WithdrawFailureCode"
           },
           "pin": {
             "type": "string"
@@ -49985,6 +50048,18 @@
           "idempotencyKey": {
             "type": "string"
           },
+          "speed": {
+            "$ref": "#/components/schemas/WithdrawSpeed"
+          },
+          "requestedSpeed": {
+            "$ref": "#/components/schemas/WithdrawSpeed"
+          },
+          "speedChangeReason": {
+            "$ref": "#/components/schemas/WithdrawSpeedChangeReason"
+          },
+          "failureCode": {
+            "$ref": "#/components/schemas/WithdrawFailureCode"
+          },
           "reason": {
             "type": "string",
             "description": "Why the withdrawal failed. Only ever set on `Withdraw Failure` events for\nPayPal and Venmo payouts, and left out when no reason is available."
@@ -50001,7 +50076,8 @@
           "merchantGasFees",
           "total",
           "currency",
-          "merchantId"
+          "merchantId",
+          "speed"
         ],
         "title": "WithdrawWebhookData"
       },
@@ -51701,6 +51777,9 @@
           },
           "detailMessage": {
             "type": "string"
+          },
+          "failureCode": {
+            "$ref": "#/components/schemas/WithdrawFailureCode"
           },
           "pin": {
             "type": "string"
@@ -54199,6 +54278,9 @@
             "items": {
               "$ref": "#/components/schemas/CardPayoutProvider"
             }
+          },
+          "p2cPayoutCardNetworks": {
+            "$ref": "#/components/schemas/Partial_Record_CardPayoutProvider.CardType-Array__"
           },
           "p2cPayoutProvider": {
             "$ref": "#/components/schemas/CardPayoutProvider"
