@@ -20762,12 +20762,6 @@
           },
           "businessType": {
             "$ref": "#/components/schemas/CrbBusinessType"
-          },
-          "p2cVisaEnabled": {
-            "type": "boolean"
-          },
-          "p2cMastercardEnabled": {
-            "type": "boolean"
           }
         },
         "description": "The merchant's CRB banking identity. CRB is onboarded manually in CRB's\ndashboard — these values are pasted into our merchant dashboard and\nverified live against CRB before being persisted.",
