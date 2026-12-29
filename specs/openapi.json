@@ -79,6 +79,327 @@
         ]
       }
     },
+    "/merchant/card-risk/blocked-emails": {
+      "post": {
+        "operationId": "cardRisk_AddBlockedEmails",
+        "summary": "Block emails",
+        "description": "Card payments from customers with a blocked email are declined.",
+        "tags": [
+          "cardRisk"
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Card_Risk_AddBlockedEmails_Response_200"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardRiskEmailsInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "cardRisk_ListBlockedEmails",
+        "summary": "List blocked emails",
+        "tags": [
+          "cardRisk"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "merchantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardRiskBlockedEmailPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      }
+    },
+    "/merchant/card-risk/rules": {
+      "post": {
+        "operationId": "cardRisk_CreateRule",
+        "summary": "Create a card risk rule",
+        "description": "A rule matches a card payment when all its conditions match. A live Block\nrule declines the payment; a live Require 3DS rule sends it through 3DS.\nShadow rules only record that they would have matched.",
+        "tags": [
+          "cardRisk"
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardRiskRuleResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardRiskRuleInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "cardRisk_ListRules",
+        "summary": "List card risk rules",
+        "description": "The merchant's Require 3DS and Block rules for card payments.",
+        "tags": [
+          "cardRisk"
+        ],
+        "parameters": [
+          {
+            "name": "merchantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CardRiskRuleResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      }
+    },
+    "/merchant/card-risk/rules/{ruleId}": {
+      "delete": {
+        "operationId": "cardRisk_DeleteRule",
+        "summary": "Delete a card risk rule",
+        "tags": [
+          "cardRisk"
+        ],
+        "parameters": [
+          {
+            "name": "ruleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "merchantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "cardRisk_UpdateRule",
+        "summary": "Update a card risk rule",
+        "tags": [
+          "cardRisk"
+        ],
+        "parameters": [
+          {
+            "name": "ruleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardRiskRuleResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardRiskRuleInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      }
+    },
+    "/merchant/card-risk/customers": {
+      "put": {
+        "operationId": "cardRisk_SetCustomerStates",
+        "summary": "Set customers' card risk state",
+        "description": "Puts up to 500 customers in one card risk state: default, exempt from\n3DS, always require 3DS, or blocked from card payments.",
+        "tags": [
+          "cardRisk"
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerCardRiskStateResult"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerCardRiskStateUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      }
+    },
+    "/merchant/card-risk/blocked-emails/remove": {
+      "post": {
+        "operationId": "cardRisk_RemoveBlockedEmails",
+        "summary": "Unblock emails",
+        "tags": [
+          "cardRisk"
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Card_Risk_RemoveBlockedEmails_Response_200"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardRiskEmailsInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      }
+    },
     "/tokenize/associate-cvv": {
       "post": {
         "operationId": "cardTokenization_AssociateCvv",
@@ -4570,6 +4891,36 @@
           }
         },
         "deprecated": true,
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      }
+    },
+    "/merchant/payments/{paymentId}/expire": {
+      "put": {
+        "operationId": "merchant_ExpirePayment",
+        "summary": "Expire Payment",
+        "description": "-- This method is for test environment only --\nForce an initiated crypto payment to expire. The payment moves to EXPIRED\nand the Payment Expiration webhook is sent, as if the funding window had\nclosed. Rejected in production.",
+        "tags": [
+          "merchant"
+        ],
+        "parameters": [
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        },
         "security": [
           {
             "merchant": []
@@ -10768,6 +11119,9 @@
       "name": "authentication"
     },
     {
+      "name": "cardRisk"
+    },
+    {
       "name": "cardTokenization"
     },
     {
@@ -10876,6 +11230,303 @@
           "key"
         ],
         "title": "GetSessionKeyResponse"
+      },
+      "CardRiskEmailsInput": {
+        "type": "object",
+        "properties": {
+          "emails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "merchantId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "emails"
+        ],
+        "title": "CardRiskEmailsInput"
+      },
+      "Card_Risk_AddBlockedEmails_Response_200": {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "added"
+        ],
+        "title": "Card Risk_AddBlockedEmails_Response_200"
+      },
+      "CardRiskRuleAction": {
+        "type": "string",
+        "enum": [
+          "require_3ds",
+          "block"
+        ],
+        "title": "CardRiskRuleAction"
+      },
+      "CardRiskRuleMode": {
+        "type": "string",
+        "enum": [
+          "live",
+          "shadow",
+          "disabled"
+        ],
+        "title": "CardRiskRuleMode"
+      },
+      "CardRiskConditionKey": {
+        "type": "string",
+        "enum": [
+          "amount_over",
+          "settled_payments_between",
+          "customer_account_newer_than",
+          "card_first_used_within",
+          "fraud_declines_at_least",
+          "fraud_score_at_least",
+          "card_issuing_country",
+          "card_type",
+          "ip_country_differs_from_card_country",
+          "payment_flow",
+          "risky_decline_within",
+          "distinct_cards_within",
+          "ip_and_user_agent_differ_from_last_settled",
+          "card_used_with_different_emails",
+          "disposable_email",
+          "global_fraud_email"
+        ],
+        "title": "CardRiskConditionKey"
+      },
+      "CardRiskConditionOperator": {
+        "type": "string",
+        "enum": [
+          "is",
+          "is_not"
+        ],
+        "title": "CardRiskConditionOperator"
+      },
+      "CardRiskConditionInputValue": {
+        "type": "object",
+        "properties": {},
+        "description": "The condition's setting, shaped by its key: `{usd}`, `{min, max}`,\n`{days}`, `{count}`, `{score}`, `{countries}`, `{types}`, `{flows}`,\n`{count, hours}`, or `{}` for conditions without a setting.",
+        "title": "CardRiskConditionInputValue"
+      },
+      "CardRiskConditionInput": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/CardRiskConditionKey"
+          },
+          "operator": {
+            "$ref": "#/components/schemas/CardRiskConditionOperator"
+          },
+          "value": {
+            "$ref": "#/components/schemas/CardRiskConditionInputValue",
+            "description": "The condition's setting, shaped by its key: `{usd}`, `{min, max}`,\n`{days}`, `{count}`, `{score}`, `{countries}`, `{types}`, `{flows}`,\n`{count, hours}`, or `{}` for conditions without a setting."
+          }
+        },
+        "required": [
+          "key",
+          "operator",
+          "value"
+        ],
+        "title": "CardRiskConditionInput"
+      },
+      "CardRiskRuleInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "action": {
+            "$ref": "#/components/schemas/CardRiskRuleAction"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/CardRiskRuleMode"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardRiskConditionInput"
+            }
+          },
+          "merchantId": {
+            "type": "string",
+            "description": "Coinflow admins only: the merchant to act on."
+          }
+        },
+        "required": [
+          "name",
+          "action",
+          "mode",
+          "conditions"
+        ],
+        "title": "CardRiskRuleInput"
+      },
+      "CardRiskRuleResponse": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "action": {
+            "$ref": "#/components/schemas/CardRiskRuleAction"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/CardRiskRuleMode"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardRiskConditionInput"
+            }
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "ruleId",
+          "name",
+          "action",
+          "mode",
+          "conditions",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "CardRiskRuleResponse"
+      },
+      "CardRiskBlockedEmailResponse": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "email",
+          "createdAt"
+        ],
+        "title": "CardRiskBlockedEmailResponse"
+      },
+      "CardRiskBlockedEmailPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardRiskBlockedEmailResponse"
+            }
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "CardRiskBlockedEmailPage"
+      },
+      "CustomerCardRiskState": {
+        "type": "string",
+        "enum": [
+          "default",
+          "exempt_3ds",
+          "require_3ds",
+          "blocked"
+        ],
+        "title": "CustomerCardRiskState"
+      },
+      "CustomerCardRiskStateUpdate": {
+        "type": "object",
+        "properties": {
+          "customerIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "state": {
+            "$ref": "#/components/schemas/CustomerCardRiskState"
+          },
+          "merchantId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "customerIds",
+          "state"
+        ],
+        "title": "CustomerCardRiskStateUpdate"
+      },
+      "CustomerCardRiskStateResult": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "number",
+            "format": "double"
+          },
+          "notFound": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "updated",
+          "notFound"
+        ],
+        "title": "CustomerCardRiskStateResult"
+      },
+      "Card_Risk_RemoveBlockedEmails_Response_200": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "title": "Card Risk_RemoveBlockedEmails_Response_200"
       },
       "ServerToServerAssociatedCvvRequest": {
         "type": "object",
@@ -13716,6 +14367,10 @@
           "presentment": {
             "$ref": "#/components/schemas/Currency"
           },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
+          },
           "destinationAuthKey": {
             "type": "string",
             "description": "If utilizing USDC settlement to addresses other than your main merchant\nsettlement address. Utilize this destinationAuthKey which is a JWT encoded\nwith the information for which address to send the USDC to."
@@ -14308,6 +14963,10 @@
           "authentication3DS": {
             "$ref": "#/components/schemas/Authentication3DS"
           },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
+          },
           "presentment": {
             "$ref": "#/components/schemas/Currency"
           },
@@ -14477,6 +15136,10 @@
           "authentication3DS": {
             "$ref": "#/components/schemas/Authentication3DS"
           },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
+          },
           "destinationAuthKey": {
             "type": "string",
             "description": "If utilizing USDC settlement to addresses other than your main merchant\nsettlement address. Utilize this destinationAuthKey which is a JWT encoded\nwith the information for which address to send the USDC to."
@@ -14581,6 +15244,10 @@
           },
           "authentication3DS": {
             "$ref": "#/components/schemas/Authentication3DS"
+          },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
           },
           "destinationAuthKey": {
             "type": "string",
@@ -14691,6 +15358,10 @@
           },
           "authentication3DS": {
             "$ref": "#/components/schemas/Authentication3DS"
+          },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
           },
           "destinationAuthKey": {
             "type": "string",
@@ -15710,6 +16381,10 @@
           },
           "authentication3DS": {
             "$ref": "#/components/schemas/Authentication3DS"
+          },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
           },
           "destinationAuthKey": {
             "type": "string",
@@ -17136,6 +17811,10 @@
           "authentication3DS": {
             "$ref": "#/components/schemas/Authentication3DS"
           },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
+          },
           "presentment": {
             "$ref": "#/components/schemas/Currency"
           },
@@ -17406,6 +18085,10 @@
           "presentment": {
             "$ref": "#/components/schemas/Currency"
           },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
+          },
           "destinationAuthKey": {
             "type": "string",
             "description": "If utilizing USDC settlement to addresses other than your main merchant\nsettlement address. Utilize this destinationAuthKey which is a JWT encoded\nwith the information for which address to send the USDC to."
@@ -17450,6 +18133,10 @@
           },
           "l2l3Data": {
             "$ref": "#/components/schemas/L2L3Data"
+          },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
           },
           "subscriptionPlanCode": {
             "type": "string",
@@ -17552,6 +18239,10 @@
           },
           "presentment": {
             "$ref": "#/components/schemas/Currency"
+          },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
           },
           "destinationAuthKey": {
             "type": "string",
@@ -18143,6 +18834,10 @@
           },
           "authentication3DS": {
             "$ref": "#/components/schemas/Authentication3DS"
+          },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
           },
           "presentment": {
             "$ref": "#/components/schemas/Currency"
@@ -19152,6 +19847,10 @@
           },
           "authentication3DS": {
             "$ref": "#/components/schemas/Authentication3DS"
+          },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
           }
         },
         "required": [
@@ -19195,6 +19894,10 @@
           },
           "authentication3DS": {
             "$ref": "#/components/schemas/Authentication3DS"
+          },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
           }
         },
         "required": [
@@ -29891,6 +30594,32 @@
         ],
         "title": "CustomerVerificationSetting"
       },
+      "CustomerCardRiskState.Require3DS": {
+        "type": "string",
+        "enum": [
+          "require_3ds"
+        ],
+        "title": "CustomerCardRiskState.Require3DS"
+      },
+      "CustomerCardRiskState.Blocked": {
+        "type": "string",
+        "enum": [
+          "blocked"
+        ],
+        "title": "CustomerCardRiskState.Blocked"
+      },
+      "ICustomerStringCardRiskState": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CustomerCardRiskState.Require3DS"
+          },
+          {
+            "$ref": "#/components/schemas/CustomerCardRiskState.Blocked"
+          }
+        ],
+        "description": "Exempt is stored as `exempt3DS`; only the other non-default states live here.",
+        "title": "ICustomerStringCardRiskState"
+      },
       "OverrideMethod.CustomerOverride": {
         "type": "string",
         "enum": [
@@ -30344,6 +31073,10 @@
           },
           "exempt3DS": {
             "type": "boolean"
+          },
+          "cardRiskState": {
+            "$ref": "#/components/schemas/ICustomerStringCardRiskState",
+            "description": "Exempt is stored as `exempt3DS`; only the other non-default states live here."
           },
           "chargebackProtectionOverrideLog": {
             "$ref": "#/components/schemas/CustomerOverrideAuditLog"
@@ -30989,6 +31722,86 @@
         },
         "title": "EnhancedTxInfo"
       },
+      "ThreeDSReason": {
+        "type": "string",
+        "enum": [
+          "merchant_request",
+          "customer_setting",
+          "rule",
+          "amount_threshold",
+          "fraud_hint",
+          "coinflow_step_up",
+          "external",
+          "customer_exempt",
+          "below_threshold",
+          "sca_not_required",
+          "flow_not_supported"
+        ],
+        "title": "ThreeDSReason"
+      },
+      "CardRiskBlockReason": {
+        "type": "string",
+        "enum": [
+          "rule",
+          "customer",
+          "email"
+        ],
+        "title": "CardRiskBlockReason"
+      },
+      "CardRiskRuleMatch": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "action": {
+            "$ref": "#/components/schemas/CardRiskRuleAction"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/CardRiskRuleMode"
+          }
+        },
+        "required": [
+          "ruleId",
+          "name",
+          "action",
+          "mode"
+        ],
+        "title": "CardRiskRuleMatch"
+      },
+      "CardRiskOutcome": {
+        "type": "object",
+        "properties": {
+          "threeDSReason": {
+            "$ref": "#/components/schemas/ThreeDSReason"
+          },
+          "threeDSRuleId": {
+            "type": "string"
+          },
+          "threeDSRuleName": {
+            "type": "string"
+          },
+          "blockReason": {
+            "$ref": "#/components/schemas/CardRiskBlockReason"
+          },
+          "blockRuleId": {
+            "type": "string"
+          },
+          "blockRuleName": {
+            "type": "string"
+          },
+          "matchedRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardRiskRuleMatch"
+            }
+          }
+        },
+        "title": "CardRiskOutcome"
+      },
       "Verification3DS": {
         "type": "string",
         "enum": [
@@ -31135,6 +31948,9 @@
           },
           "secureTransactionId": {
             "type": "string"
+          },
+          "cardRisk": {
+            "$ref": "#/components/schemas/CardRiskOutcome"
           },
           "processed3DS": {
             "$ref": "#/components/schemas/Verification3DS"
@@ -32963,6 +33779,22 @@
         },
         "title": "ISecureDsErrorResponse"
       },
+      "Pick_CardRiskOutcome.threeDSReason-or-threeDSRuleId-or-threeDSRuleName_": {
+        "type": "object",
+        "properties": {
+          "threeDSReason": {
+            "$ref": "#/components/schemas/ThreeDSReason"
+          },
+          "threeDSRuleId": {
+            "type": "string"
+          },
+          "threeDSRuleName": {
+            "type": "string"
+          }
+        },
+        "description": "From T, pick a set of properties whose keys are in the union K",
+        "title": "Pick_CardRiskOutcome.threeDSReason-or-threeDSRuleId-or-threeDSRuleName_"
+      },
       "ISecureDS": {
         "type": "object",
         "properties": {
@@ -33007,6 +33839,9 @@
           },
           "version": {
             "type": "string"
+          },
+          "cardRisk": {
+            "$ref": "#/components/schemas/Pick_CardRiskOutcome.threeDSReason-or-threeDSRuleId-or-threeDSRuleName_"
           },
           "createdAt": {
             "type": "string",
@@ -33218,6 +34053,9 @@
           },
           "secureTransactionId": {
             "type": "string"
+          },
+          "cardRisk": {
+            "$ref": "#/components/schemas/CardRiskOutcome"
           },
           "processed3DS": {
             "$ref": "#/components/schemas/Verification3DS"
@@ -36592,6 +37430,60 @@
         ],
         "title": "PaymentListResponseCardInfoTokenSubtotal"
       },
+      "PaymentListResponseCardInfoCardRiskMatchedRulesItems": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/CardRiskRuleMode"
+          },
+          "action": {
+            "$ref": "#/components/schemas/CardRiskRuleAction"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "action",
+          "name",
+          "ruleId"
+        ],
+        "title": "PaymentListResponseCardInfoCardRiskMatchedRulesItems"
+      },
+      "PaymentListResponseCardInfoCardRisk": {
+        "type": "object",
+        "properties": {
+          "matchedRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentListResponseCardInfoCardRiskMatchedRulesItems"
+            }
+          },
+          "blockRuleName": {
+            "type": "string"
+          },
+          "blockRuleId": {
+            "type": "string"
+          },
+          "blockReason": {
+            "$ref": "#/components/schemas/CardRiskBlockReason"
+          },
+          "threeDSRuleName": {
+            "type": "string"
+          },
+          "threeDSRuleId": {
+            "type": "string"
+          },
+          "threeDSReason": {
+            "$ref": "#/components/schemas/ThreeDSReason"
+          }
+        },
+        "title": "PaymentListResponseCardInfoCardRisk"
+      },
       "PaymentListResponseCardInfo": {
         "type": "object",
         "properties": {
@@ -36686,6 +37578,9 @@
           },
           "secureTransactionId": {
             "type": "string"
+          },
+          "cardRisk": {
+            "$ref": "#/components/schemas/PaymentListResponseCardInfoCardRisk"
           },
           "processed3DS": {
             "$ref": "#/components/schemas/Verification3DS"
@@ -38037,6 +38932,60 @@
         ],
         "title": "SubjectPaymentResponseCardInfoTokenSubtotal"
       },
+      "SubjectPaymentResponseCardInfoCardRiskMatchedRulesItems": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/CardRiskRuleMode"
+          },
+          "action": {
+            "$ref": "#/components/schemas/CardRiskRuleAction"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "action",
+          "name",
+          "ruleId"
+        ],
+        "title": "SubjectPaymentResponseCardInfoCardRiskMatchedRulesItems"
+      },
+      "SubjectPaymentResponseCardInfoCardRisk": {
+        "type": "object",
+        "properties": {
+          "matchedRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectPaymentResponseCardInfoCardRiskMatchedRulesItems"
+            }
+          },
+          "blockRuleName": {
+            "type": "string"
+          },
+          "blockRuleId": {
+            "type": "string"
+          },
+          "blockReason": {
+            "$ref": "#/components/schemas/CardRiskBlockReason"
+          },
+          "threeDSRuleName": {
+            "type": "string"
+          },
+          "threeDSRuleId": {
+            "type": "string"
+          },
+          "threeDSReason": {
+            "$ref": "#/components/schemas/ThreeDSReason"
+          }
+        },
+        "title": "SubjectPaymentResponseCardInfoCardRisk"
+      },
       "SubjectPaymentResponseCardInfo": {
         "type": "object",
         "properties": {
@@ -38125,6 +39074,9 @@
           },
           "secureTransactionId": {
             "type": "string"
+          },
+          "cardRisk": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCardInfoCardRisk"
           },
           "processed3DS": {
             "$ref": "#/components/schemas/Verification3DS"
@@ -41209,6 +42161,60 @@
         ],
         "title": "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfoTokenSubtotal"
       },
+      "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfoCardRiskMatchedRulesItems": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/CardRiskRuleMode"
+          },
+          "action": {
+            "$ref": "#/components/schemas/CardRiskRuleAction"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "action",
+          "name",
+          "ruleId"
+        ],
+        "title": "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfoCardRiskMatchedRulesItems"
+      },
+      "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfoCardRisk": {
+        "type": "object",
+        "properties": {
+          "matchedRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfoCardRiskMatchedRulesItems"
+            }
+          },
+          "blockRuleName": {
+            "type": "string"
+          },
+          "blockRuleId": {
+            "type": "string"
+          },
+          "blockReason": {
+            "$ref": "#/components/schemas/CardRiskBlockReason"
+          },
+          "threeDSRuleName": {
+            "type": "string"
+          },
+          "threeDSRuleId": {
+            "type": "string"
+          },
+          "threeDSReason": {
+            "$ref": "#/components/schemas/ThreeDSReason"
+          }
+        },
+        "title": "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfoCardRisk"
+      },
       "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfo": {
         "type": "object",
         "properties": {
@@ -41297,6 +42303,9 @@
           },
           "secureTransactionId": {
             "type": "string"
+          },
+          "cardRisk": {
+            "$ref": "#/components/schemas/PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfoCardRisk"
           },
           "processed3DS": {
             "$ref": "#/components/schemas/Verification3DS"
@@ -43761,6 +44770,17 @@
         ],
         "title": "CustomerResponseUbosItems"
       },
+      "CustomerResponseCardRiskState": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CustomerCardRiskState.Require3DS"
+          },
+          {
+            "$ref": "#/components/schemas/CustomerCardRiskState.Blocked"
+          }
+        ],
+        "title": "CustomerResponseCardRiskState"
+      },
       "CustomerResponseChargebackProtectionOverrideLog": {
         "type": "object",
         "properties": {
@@ -43939,6 +44959,9 @@
           },
           "exempt3DS": {
             "type": "boolean"
+          },
+          "cardRiskState": {
+            "$ref": "#/components/schemas/CustomerResponseCardRiskState"
           },
           "chargebackProtectionOverrideLog": {
             "$ref": "#/components/schemas/CustomerResponseChargebackProtectionOverrideLog"
@@ -45538,6 +46561,60 @@
         ],
         "title": "PaymentWithEnhancedResponseCardInfoTokenSubtotal"
       },
+      "PaymentWithEnhancedResponseCardInfoCardRiskMatchedRulesItems": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/CardRiskRuleMode"
+          },
+          "action": {
+            "$ref": "#/components/schemas/CardRiskRuleAction"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "action",
+          "name",
+          "ruleId"
+        ],
+        "title": "PaymentWithEnhancedResponseCardInfoCardRiskMatchedRulesItems"
+      },
+      "PaymentWithEnhancedResponseCardInfoCardRisk": {
+        "type": "object",
+        "properties": {
+          "matchedRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentWithEnhancedResponseCardInfoCardRiskMatchedRulesItems"
+            }
+          },
+          "blockRuleName": {
+            "type": "string"
+          },
+          "blockRuleId": {
+            "type": "string"
+          },
+          "blockReason": {
+            "$ref": "#/components/schemas/CardRiskBlockReason"
+          },
+          "threeDSRuleName": {
+            "type": "string"
+          },
+          "threeDSRuleId": {
+            "type": "string"
+          },
+          "threeDSReason": {
+            "$ref": "#/components/schemas/ThreeDSReason"
+          }
+        },
+        "title": "PaymentWithEnhancedResponseCardInfoCardRisk"
+      },
       "PaymentWithEnhancedResponseCardInfo": {
         "type": "object",
         "properties": {
@@ -45626,6 +46703,9 @@
           },
           "secureTransactionId": {
             "type": "string"
+          },
+          "cardRisk": {
+            "$ref": "#/components/schemas/PaymentWithEnhancedResponseCardInfoCardRisk"
           },
           "processed3DS": {
             "$ref": "#/components/schemas/Verification3DS"
@@ -54655,6 +55735,18 @@
         ],
         "title": "ICustomerMongooseTypesObjectIdMerchant"
       },
+      "ICustomerMongooseTypesObjectIdCardRiskState": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CustomerCardRiskState.Require3DS"
+          },
+          {
+            "$ref": "#/components/schemas/CustomerCardRiskState.Blocked"
+          }
+        ],
+        "description": "Exempt is stored as `exempt3DS`; only the other non-default states live here.",
+        "title": "ICustomerMongooseTypesObjectIdCardRiskState"
+      },
       "ICustomerMongooseTypesObjectIdBlockConfigOverride": {
         "type": "object",
         "properties": {
@@ -54847,6 +55939,10 @@
           "exempt3DS": {
             "type": "boolean"
           },
+          "cardRiskState": {
+            "$ref": "#/components/schemas/ICustomerMongooseTypesObjectIdCardRiskState",
+            "description": "Exempt is stored as `exempt3DS`; only the other non-default states live here."
+          },
           "chargebackProtectionOverrideLog": {
             "$ref": "#/components/schemas/CustomerOverrideAuditLog"
           },
@@ -55025,6 +56121,9 @@
           },
           "secureTransactionId": {
             "type": "string"
+          },
+          "cardRisk": {
+            "$ref": "#/components/schemas/CardRiskOutcome"
           },
           "processed3DS": {
             "$ref": "#/components/schemas/Verification3DS"
@@ -57124,6 +58223,10 @@
           "threeDsChallengePreference": {
             "$ref": "#/components/schemas/ThreeDsChallengePreference"
           },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
+          },
           "accountFundingTransaction": {
             "$ref": "#/components/schemas/AccountFundingTransaction"
           },
@@ -57189,6 +58292,10 @@
           },
           "threeDsChallengePreference": {
             "$ref": "#/components/schemas/ThreeDsChallengePreference"
+          },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
           },
           "accountFundingTransaction": {
             "$ref": "#/components/schemas/AccountFundingTransaction"
