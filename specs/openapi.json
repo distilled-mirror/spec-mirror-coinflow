@@ -329,6 +329,43 @@
         ]
       }
     },
+    "/merchant/card-risk/status": {
+      "get": {
+        "operationId": "cardRisk_GetCardRiskStatus",
+        "summary": "Get card risk status",
+        "description": "Whether card risk controls are on for the merchant. While they're off,\nrules, blocked emails and customer states aren't enforced.",
+        "tags": [
+          "cardRisk"
+        ],
+        "parameters": [
+          {
+            "name": "merchantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardRiskStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "merchant": []
+          }
+        ]
+      }
+    },
     "/merchant/card-risk/customers": {
       "put": {
         "operationId": "cardRisk_SetCustomerStates",
@@ -1392,6 +1429,128 @@
         "security": [
           {
             "merchant": []
+          }
+        ]
+      }
+    },
+    "/checkout/google-pay/decrypted/{merchantId}": {
+      "post": {
+        "operationId": "checkout_DecryptedGooglePay",
+        "summary": "Decrypted Google Pay Checkout",
+        "tags": [
+          "checkout"
+        ],
+        "parameters": [
+          {
+            "name": "merchantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-coinflow-client-ip",
+            "in": "header",
+            "description": "- The customer's public IP address. Required on server-side calls authenticated with an API key when proxy blocking is enabled for your account; without it the request is rejected with a 403.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, card number sent as token, or cryptogram reused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Any type"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment declined",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Any type"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Server-to-server tokenization not enabled for this merchant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Any type"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Challenge required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeFields"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Customer is Blocked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Any type"
+                }
+              }
+            }
+          },
+          "451": {
+            "description": "Must Complete Additional Verification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationRequiredResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecryptedGooglePayCheckoutArgs"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userId": []
           }
         ]
       }
@@ -11420,6 +11579,18 @@
         ],
         "title": "CardRiskRuleResponse"
       },
+      "CardRiskStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "CardRiskStatus"
+      },
       "CardRiskBlockedEmailResponse": {
         "type": "object",
         "properties": {
@@ -15962,6 +16133,222 @@
         "description": "Response from creating a payin session",
         "title": "HeadlessCheckoutSession"
       },
+      "DecryptedGooglePayAuthMethod": {
+        "type": "string",
+        "enum": [
+          "CRYPTOGRAM_3DS",
+          "PAN_ONLY"
+        ],
+        "title": "DecryptedGooglePayAuthMethod"
+      },
+      "google.payments.api.CardNetwork": {
+        "type": "string",
+        "enum": [
+          "AMEX",
+          "DISCOVER",
+          "ELECTRON",
+          "ELO",
+          "ELO_DEBIT",
+          "INTERAC",
+          "JCB",
+          "MAESTRO",
+          "MASTERCARD",
+          "VISA"
+        ],
+        "description": "Card network enum string.\n\nOptions:\n\n- `AMEX`:\n  American Express card network.\n\n- `DISCOVER`:\n  Discover card network.\n\n- `ELECTRON`:\n  Visa's Electron card network.\n\n  Note that this option can only be set when\n  [[TransactionInfo.countryCode|`TransactionInfo.countryCode`]] is set\n  to `\"BR\"`, and\n  [[CardParameters.allowedCardNetworks|`CardParameters.allowedCardNetworks`]]\n  must also contain [[CardNetwork|`VISA`]]\n\n  For processing purposes, you should use this as an indication that\n  the card must be processed through the Electron debit network.\n\n- `ELO`:\n  Elo card network.\n\n  Note that this option can only be set when\n  [[TransactionInfo.countryCode|`TransactionInfo.countryCode`]] is set\n  to `\"BR\"`.\n\n- `ELO_DEBIT`:\n  Elo's debit network rail.\n\n  Note that this option can only be set when\n  [[TransactionInfo.countryCode|`TransactionInfo.countryCode`]] is set\n  to\n  `\"BR\"`, and\n  [[CardParameters.allowedCardNetworks|`CardParameters.allowedCardNetworks`]]\n  must also contain [[CardNetwork|`ELO`]]\n\n  For processing purposes, you should use this as an indication that\n  the card must be processed through the ELO debit network.\n\n- `INTERAC`:\n  Interac card network.\n\n- `JCB`:\n  JCB card network.\n\n- `MAESTRO`:\n  Maestro card network.\n\n  Note that this option can only be set when\n  [[TransactionInfo.countryCode|`TransactionInfo.countryCode`]] is set\n  to `\"BR\"`, and\n  [[CardParameters.allowedCardNetworks|`CardParameters.allowedCardNetworks`]]\n  must also contain [[CardNetwork|`MASTERCARD`]]\n\n  For processing purposes, you should use this as an indication that\n  the card must be processed through the Maestro debit network.\n\n- `MASTERCARD`:\n  Mastercard card network.\n\n- `VISA`:\n  Visa card network.",
+        "title": "google.payments.api.CardNetwork"
+      },
+      "google.payments.api.Address": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the recipient at this address."
+          },
+          "address1": {
+            "type": "string",
+            "default": "",
+            "description": "The first line of the address.\n\nWill be set to empty string if the address does not have a first\nline."
+          },
+          "address2": {
+            "type": "string",
+            "default": "",
+            "description": "The second line of the address.\n\nWill be set to empty string if the address does not have a second\nline."
+          },
+          "address3": {
+            "type": "string",
+            "default": "",
+            "description": "The third line of the address.\n\nWill be set to empty string if the address does not have a third\nline."
+          },
+          "locality": {
+            "type": "string",
+            "description": "The locality (e.g. city or town)."
+          },
+          "administrativeArea": {
+            "type": "string",
+            "description": "The administrative area (e.g. state or province)."
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "The two-letter ISO-3166 country code."
+          },
+          "postalCode": {
+            "type": "string",
+            "description": "The postal code (also known in some places as ZIP code).\n\nNote: some regions do not have postal codes. In those cases\nthis field will be set to an empty string."
+          },
+          "sortingCode": {
+            "type": "string",
+            "description": "The sorting code.\n\nNote: some regions do not have sorting codes. In those cases\nthis field will be set to an empty string."
+          },
+          "phoneNumber": {
+            "type": "string",
+            "description": "The phone number.\n\nThis field will only be present if the caller requested that a phone\nnumber be returned."
+          }
+        },
+        "required": [
+          "locality",
+          "administrativeArea",
+          "countryCode",
+          "postalCode"
+        ],
+        "description": "Description of a user's address.",
+        "title": "google.payments.api.Address"
+      },
+      "DecryptedGooglePayCheckoutArgs": {
+        "type": "object",
+        "properties": {
+          "subtotal": {
+            "$ref": "#/components/schemas/Subtotal"
+          },
+          "webhookInfo": {
+            "$ref": "#/components/schemas/AnyObject"
+          },
+          "chargebackProtectionData": {
+            "$ref": "#/components/schemas/CartClassOmitted"
+          },
+          "customerInfo": {
+            "$ref": "#/components/schemas/CustomerInfo"
+          },
+          "settlementType": {
+            "$ref": "#/components/schemas/SettlementType"
+          },
+          "rent": {
+            "$ref": "#/components/schemas/LamportsAmount"
+          },
+          "transactionData": {
+            "$ref": "#/components/schemas/EvmTransactionData"
+          },
+          "authOnly": {
+            "type": "boolean",
+            "description": "Only authorize the purchase. This will not actually capture the payment.(default: false)"
+          },
+          "feePercentage": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "If this purchase is for a seller/submerchant where the marketplace takes a fee, this is the % fee which is\ntaken from the subtotal amount."
+          },
+          "fixedFee": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "jwtToken": {
+            "type": "string",
+            "description": "This is a token encoding the parameters for the request. Allows purchase parameters to be verified\nto prevent manipulation when the checkout page is presented to the user."
+          },
+          "threeDsChallengePreference": {
+            "$ref": "#/components/schemas/ThreeDsChallengePreference"
+          },
+          "destinationAuthKey": {
+            "type": "string",
+            "description": "If utilizing USDC settlement to addresses other than your main merchant\nsettlement address. Utilize this destinationAuthKey which is a JWT encoded\nwith the information for which address to send the USDC to."
+          },
+          "customerUsdcTransferData": {
+            "$ref": "#/components/schemas/CustomerUsdcTransferData"
+          },
+          "customerUsdcTransferDataV2": {
+            "$ref": "#/components/schemas/CustomerUsdcTransferDataV2"
+          },
+          "userLocation": {
+            "$ref": "#/components/schemas/IUserLocation"
+          },
+          "customPayInFees": {
+            "$ref": "#/components/schemas/CustomPayInFeesConfig"
+          },
+          "overrideChargebackProtectionDecision": {
+            "type": "boolean"
+          },
+          "doNotReviewChargebackProtection": {
+            "type": "boolean"
+          },
+          "chargebackProtectionAccountType": {
+            "$ref": "#/components/schemas/ChargebackProtectionAccountType"
+          },
+          "authentication3DS": {
+            "$ref": "#/components/schemas/Authentication3DS"
+          },
+          "require3DS": {
+            "type": "boolean",
+            "description": "Require 3DS for this payment, whatever the merchant's 3DS amount threshold\nor the customer's 3DS exemption. When true the payment is never charged\nwithout 3DS: if 3DS can't run (no `authentication3DS` device info, or a\nflow that can't run 3DS) the request is rejected.\n\nLeaving it out or passing false keeps the merchant's normal 3DS behavior;\nit never skips 3DS. Not supported for Apple Pay, Paze, tokenized Google Pay\nor merchant-initiated payments, which reject `true`."
+          },
+          "presentment": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "accountFundingTransaction": {
+            "$ref": "#/components/schemas/AccountFundingTransaction"
+          },
+          "statementDescriptor": {
+            "type": "string",
+            "description": "If the bank supports dynamic descriptors, this will appear on the customer's\nstatement."
+          },
+          "token": {
+            "type": "string",
+            "description": "Card token returned by `POST /tokenize/card-only` for the decrypted PAN\nor DPAN. Raw card numbers are rejected."
+          },
+          "authMethod": {
+            "$ref": "#/components/schemas/DecryptedGooglePayAuthMethod"
+          },
+          "expMonth": {
+            "type": "string",
+            "pattern": "^(0?[1-9]|1[0-2])$",
+            "description": "Expiration month from the decrypted token, `1`-`12` (leading zero allowed)."
+          },
+          "expYear": {
+            "type": "string",
+            "pattern": "^\\d{4}$",
+            "description": "Four-digit expiration year from the decrypted token."
+          },
+          "cryptogram": {
+            "type": "string",
+            "description": "Online payment cryptogram from the decrypted token. Required for\n`CRYPTOGRAM_3DS`, not allowed for `PAN_ONLY`. Each cryptogram can be\ncharged only once."
+          },
+          "eci": {
+            "type": "string",
+            "description": "ECI indicator from the decrypted token, when Google Pay provides one.\nNot allowed for `PAN_ONLY`."
+          },
+          "cardNetwork": {
+            "$ref": "#/components/schemas/google.payments.api.CardNetwork"
+          },
+          "email": {
+            "type": "string",
+            "description": "Customer email from the Google Pay payment data."
+          },
+          "billingAddress": {
+            "$ref": "#/components/schemas/google.payments.api.Address"
+          }
+        },
+        "required": [
+          "subtotal",
+          "token",
+          "authMethod",
+          "expMonth",
+          "expYear",
+          "cardNetwork",
+          "email",
+          "billingAddress"
+        ],
+        "title": "DecryptedGooglePayCheckoutArgs"
+      },
       "CoinflowBlockchain": {
         "type": "string",
         "enum": [
@@ -16410,6 +16797,11 @@
           },
           "expiresIn": {
             "$ref": "#/components/schemas/CheckoutJwtExpiresIn"
+          },
+          "lang": {
+            "type": "string",
+            "maxLength": 35,
+            "description": "(Optional) The language the checkout page opens in, as a language code:\n`en`, `es-ES`, `es-419`, `pt-BR`, `pt-PT`, `it`, `ko` or `ja`. `es` opens\nSpanish for Spain and `pt` opens Brazilian Portuguese. Codes with a region,\nsuch as `ko-KR`, open in the closest supported language. Languages that are\nnot supported open in English. Available starting with checkout v3. Earlier\nversions open in English."
           }
         },
         "title": "GetCheckoutLinkArgs"
@@ -17494,62 +17886,6 @@
         "description": "Response for USDC authorization message",
         "title": "GetUsdcAuthorizationResponse"
       },
-      "google.payments.api.Address": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Name of the recipient at this address."
-          },
-          "address1": {
-            "type": "string",
-            "default": "",
-            "description": "The first line of the address.\n\nWill be set to empty string if the address does not have a first\nline."
-          },
-          "address2": {
-            "type": "string",
-            "default": "",
-            "description": "The second line of the address.\n\nWill be set to empty string if the address does not have a second\nline."
-          },
-          "address3": {
-            "type": "string",
-            "default": "",
-            "description": "The third line of the address.\n\nWill be set to empty string if the address does not have a third\nline."
-          },
-          "locality": {
-            "type": "string",
-            "description": "The locality (e.g. city or town)."
-          },
-          "administrativeArea": {
-            "type": "string",
-            "description": "The administrative area (e.g. state or province)."
-          },
-          "countryCode": {
-            "type": "string",
-            "description": "The two-letter ISO-3166 country code."
-          },
-          "postalCode": {
-            "type": "string",
-            "description": "The postal code (also known in some places as ZIP code).\n\nNote: some regions do not have postal codes. In those cases\nthis field will be set to an empty string."
-          },
-          "sortingCode": {
-            "type": "string",
-            "description": "The sorting code.\n\nNote: some regions do not have sorting codes. In those cases\nthis field will be set to an empty string."
-          },
-          "phoneNumber": {
-            "type": "string",
-            "description": "The phone number.\n\nThis field will only be present if the caller requested that a phone\nnumber be returned."
-          }
-        },
-        "required": [
-          "locality",
-          "administrativeArea",
-          "countryCode",
-          "postalCode"
-        ],
-        "description": "Description of a user's address.",
-        "title": "google.payments.api.Address"
-      },
       "google.payments.api.PaymentMethodType": {
         "type": "string",
         "enum": [
@@ -17573,23 +17909,6 @@
         },
         "description": "Assurance details about what validation has been performed on the returned payment credentials so that appropriate instrument risk checks can be applied.\n\n Note: If both cardHolderAuthenticated and accountVerified are true, you don’t need to step up the returned credentials.\n If both aren’t, we recommend you to run the same risk checks and , authentication including 3D Secure flow if applicable.",
         "title": "google.payments.api.AssuranceDetails"
-      },
-      "google.payments.api.CardNetwork": {
-        "type": "string",
-        "enum": [
-          "AMEX",
-          "DISCOVER",
-          "ELECTRON",
-          "ELO",
-          "ELO_DEBIT",
-          "INTERAC",
-          "JCB",
-          "MAESTRO",
-          "MASTERCARD",
-          "VISA"
-        ],
-        "description": "Card network enum string.\n\nOptions:\n\n- `AMEX`:\n  American Express card network.\n\n- `DISCOVER`:\n  Discover card network.\n\n- `ELECTRON`:\n  Visa's Electron card network.\n\n  Note that this option can only be set when\n  [[TransactionInfo.countryCode|`TransactionInfo.countryCode`]] is set\n  to `\"BR\"`, and\n  [[CardParameters.allowedCardNetworks|`CardParameters.allowedCardNetworks`]]\n  must also contain [[CardNetwork|`VISA`]]\n\n  For processing purposes, you should use this as an indication that\n  the card must be processed through the Electron debit network.\n\n- `ELO`:\n  Elo card network.\n\n  Note that this option can only be set when\n  [[TransactionInfo.countryCode|`TransactionInfo.countryCode`]] is set\n  to `\"BR\"`.\n\n- `ELO_DEBIT`:\n  Elo's debit network rail.\n\n  Note that this option can only be set when\n  [[TransactionInfo.countryCode|`TransactionInfo.countryCode`]] is set\n  to\n  `\"BR\"`, and\n  [[CardParameters.allowedCardNetworks|`CardParameters.allowedCardNetworks`]]\n  must also contain [[CardNetwork|`ELO`]]\n\n  For processing purposes, you should use this as an indication that\n  the card must be processed through the ELO debit network.\n\n- `INTERAC`:\n  Interac card network.\n\n- `JCB`:\n  JCB card network.\n\n- `MAESTRO`:\n  Maestro card network.\n\n  Note that this option can only be set when\n  [[TransactionInfo.countryCode|`TransactionInfo.countryCode`]] is set\n  to `\"BR\"`, and\n  [[CardParameters.allowedCardNetworks|`CardParameters.allowedCardNetworks`]]\n  must also contain [[CardNetwork|`MASTERCARD`]]\n\n  For processing purposes, you should use this as an indication that\n  the card must be processed through the Maestro debit network.\n\n- `MASTERCARD`:\n  Mastercard card network.\n\n- `VISA`:\n  Visa card network.",
-        "title": "google.payments.api.CardNetwork"
       },
       "google.payments.api.CardInfo": {
         "type": "object",
@@ -54611,9 +54930,6 @@
             "$ref": "#/components/schemas/RedeemCartItems"
           },
           "rent": {
-            "$ref": "#/components/schemas/LamportsAmount"
-          },
-          "nativeSolToConvert": {
             "$ref": "#/components/schemas/LamportsAmount"
           },
           "skipBalanceCheck": {
