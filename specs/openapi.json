@@ -9248,6 +9248,16 @@
               }
             }
           },
+          "409": {
+            "description": "Subscription Already Being Processed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Any type"
+                }
+              }
+            }
+          },
           "428": {
             "description": "User must re-verify account",
             "content": {
@@ -9313,6 +9323,16 @@
               }
             }
           },
+          "409": {
+            "description": "Subscription Already Being Processed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Any type"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Address Required",
             "content": {
@@ -9374,6 +9394,16 @@
               "application/json": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Subscription Already Being Processed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Any type"
                 }
               }
             }
