@@ -16233,6 +16233,10 @@
           "phoneNumber": {
             "type": "string",
             "description": "The phone number.\n\nThis field will only be present if the caller requested that a phone\nnumber be returned."
+          },
+          "iso3166AdministrativeArea": {
+            "type": "string",
+            "description": "The ISO 3166-2 administrative area\n\nISO 3166-2 administrative area corresponding to administrativeArea.\nOnly present if the shipping or billing address format is FULL-ISO3166."
           }
         },
         "required": [
@@ -16387,7 +16391,6 @@
           "polygon",
           "base",
           "arbitrum",
-          "monad",
           "tempo",
           "user"
         ],
@@ -16831,7 +16834,11 @@
           "lang": {
             "type": "string",
             "maxLength": 35,
-            "description": "(Optional) The language the checkout page opens in, as a language code:\n`en`, `es-ES`, `es-419`, `pt-BR`, `pt-PT`, `it`, `ko` or `ja`. `es` opens\nSpanish for Spain and `pt` opens Brazilian Portuguese. Codes with a region,\nsuch as `ko-KR`, open in the closest supported language. Languages that are\nnot supported open in English. Available starting with checkout v3. Earlier\nversions open in English."
+            "description": "(Optional) The language the checkout page opens in, such as `ko`. Available\nstarting with checkout v3. Earlier versions, and languages that are not\nsupported, open in English. Supported languages:\nhttps://docs.coinflow.cash/guides/checkout/implementation-overview/getting-started-with-implementation#checkout-language"
+          },
+          "hideLanguageSelector": {
+            "type": "boolean",
+            "description": "(Optional) Hides the language selector at the bottom of the checkout page.\nApplies to checkout v3; earlier versions have no selector."
           }
         },
         "title": "GetCheckoutLinkArgs"
@@ -16869,8 +16876,6 @@
           "base",
           "user",
           "arbitrum",
-          "stellar",
-          "monad",
           "tempo"
         ],
         "title": "Blockchain"
@@ -17940,6 +17945,17 @@
         "description": "Assurance details about what validation has been performed on the returned payment credentials so that appropriate instrument risk checks can be applied.\n\n Note: If both cardHolderAuthenticated and accountVerified are true, you don’t need to step up the returned credentials.\n If both aren’t, we recommend you to run the same risk checks and , authentication including 3D Secure flow if applicable.",
         "title": "google.payments.api.AssuranceDetails"
       },
+      "google.payments.api.CardFundingSource": {
+        "type": "string",
+        "enum": [
+          "UNKNOWN",
+          "CREDIT",
+          "DEBIT",
+          "PREPAID"
+        ],
+        "description": "Enum string for the card funding source of the selected payment method.\n\nOptions:\n\n- `UNKNOWN`:\n  The funding source is unknown.\n\n- `CREDIT`:\n  The card is a credit card.\n\n- `DEBIT`:\n  The card is a debit card.\n\n- `PREPAID`:\n  The card is a prepaid card.",
+        "title": "google.payments.api.CardFundingSource"
+      },
       "google.payments.api.CardInfo": {
         "type": "object",
         "properties": {
@@ -17955,6 +17971,9 @@
           },
           "billingAddress": {
             "$ref": "#/components/schemas/google.payments.api.Address"
+          },
+          "cardFundingSource": {
+            "$ref": "#/components/schemas/google.payments.api.CardFundingSource"
           }
         },
         "required": [
@@ -18002,7 +18021,7 @@
           },
           "description": {
             "type": "string",
-            "description": "User-facing message to describe the payment method funding this\ntransaction.\n\nYou are required to show this message to the buyer as confirmation of\ntheir funding source. Please refer to the\n[documentation](https://developers.google.com/pay/api/|documentation)\nfor more information.\n\n**IMPORTANT:** Do not attempt to parse the contents of this string as\nthe format, contents, and length may change at any time. If you need\nadditional details, see\n[[PaymentMethodData.info|`PaymentMethodData.info`]]."
+            "description": "User-facing message to describe the payment method funding this\ntransaction.\n\nYou are required to show this message to the buyer as confirmation of\ntheir funding source.\n\n**IMPORTANT:** Do not attempt to parse the contents of this string as\nthe format, contents, and length may change at any time. If you need\nadditional details, see\n[[PaymentMethodData.info|`PaymentMethodData.info`]]."
           },
           "tokenizationData": {
             "$ref": "#/components/schemas/google.payments.api.PaymentMethodTokenizationData"
@@ -21175,12 +21194,6 @@
           "arbitrum": {
             "type": "string"
           },
-          "stellar": {
-            "type": "string"
-          },
-          "monad": {
-            "type": "string"
-          },
           "tempo": {
             "type": "string"
           },
@@ -24173,12 +24186,6 @@
           "arbitrum": {
             "type": "boolean"
           },
-          "stellar": {
-            "type": "boolean"
-          },
-          "monad": {
-            "type": "boolean"
-          },
           "tempo": {
             "type": "boolean"
           }
@@ -24937,6 +24944,7 @@
           "shift4",
           "citcon",
           "crb",
+          "worldpay",
           "MOCK"
         ],
         "title": "CardPayoutProvider"
@@ -26152,6 +26160,15 @@
             },
             "description": "ANI/MAV results that block push to card. Unset blocks only NoMatch; Match never blocks."
           },
+          "requireCheckoutAniCheck": {
+            "type": "boolean"
+          },
+          "aniCheckoutBlockedResults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardNameMatchResult"
+            }
+          },
           "allowCreditForPushToCard": {
             "type": "boolean",
             "description": "Opts AptPay push to card into credit cards; other providers stay debit-only."
@@ -26624,6 +26641,24 @@
         ],
         "title": "Funding"
       },
+      "Pick_ICardValidation.result-or-checkedAt_": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/CardNameMatchResult"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "result",
+          "checkedAt"
+        ],
+        "description": "From T, pick a set of properties whose keys are in the union K",
+        "title": "Pick_ICardValidation.result-or-checkedAt_"
+      },
       "ICardAccountWithExpiry": {
         "type": "object",
         "properties": {
@@ -26672,6 +26707,9 @@
           },
           "expYear": {
             "type": "string"
+          },
+          "checkoutCardValidation": {
+            "$ref": "#/components/schemas/Pick_ICardValidation.result-or-checkedAt_"
           }
         },
         "required": [
@@ -29218,12 +29256,6 @@
           "arbitrum": {
             "type": "string"
           },
-          "stellar": {
-            "type": "string"
-          },
-          "monad": {
-            "type": "string"
-          },
           "tempo": {
             "type": "string"
           }
@@ -29623,12 +29655,6 @@
             }
           },
           "tempo": {
-            "type": "string"
-          },
-          "monad": {
-            "type": "string"
-          },
-          "stellar": {
             "type": "string"
           },
           "arbitrum": {
@@ -30552,6 +30578,161 @@
         },
         "title": "ExternalMerchantResponseVendorSettings"
       },
+      "ExternalMerchantResponseVelocitySettings": {
+        "type": "object",
+        "properties": {
+          "customLimit": {
+            "type": "number",
+            "format": "double"
+          },
+          "limitMode": {
+            "$ref": "#/components/schemas/VelocityLimitMode"
+          }
+        },
+        "required": [
+          "limitMode"
+        ],
+        "title": "ExternalMerchantResponseVelocitySettings"
+      },
+      "ExternalMerchantResponseVelocitySettingsByRailVenmo": {
+        "type": "object",
+        "properties": {
+          "customLimit": {
+            "type": "number",
+            "format": "double"
+          },
+          "limitMode": {
+            "$ref": "#/components/schemas/VelocityLimitMode"
+          }
+        },
+        "required": [
+          "limitMode"
+        ],
+        "title": "ExternalMerchantResponseVelocitySettingsByRailVenmo"
+      },
+      "ExternalMerchantResponseVelocitySettingsByRailPaypal": {
+        "type": "object",
+        "properties": {
+          "customLimit": {
+            "type": "number",
+            "format": "double"
+          },
+          "limitMode": {
+            "$ref": "#/components/schemas/VelocityLimitMode"
+          }
+        },
+        "required": [
+          "limitMode"
+        ],
+        "title": "ExternalMerchantResponseVelocitySettingsByRailPaypal"
+      },
+      "ExternalMerchantResponseVelocitySettingsByRailWire": {
+        "type": "object",
+        "properties": {
+          "customLimit": {
+            "type": "number",
+            "format": "double"
+          },
+          "limitMode": {
+            "$ref": "#/components/schemas/VelocityLimitMode"
+          }
+        },
+        "required": [
+          "limitMode"
+        ],
+        "title": "ExternalMerchantResponseVelocitySettingsByRailWire"
+      },
+      "ExternalMerchantResponseVelocitySettingsByRailIban": {
+        "type": "object",
+        "properties": {
+          "customLimit": {
+            "type": "number",
+            "format": "double"
+          },
+          "limitMode": {
+            "$ref": "#/components/schemas/VelocityLimitMode"
+          }
+        },
+        "required": [
+          "limitMode"
+        ],
+        "title": "ExternalMerchantResponseVelocitySettingsByRailIban"
+      },
+      "ExternalMerchantResponseVelocitySettingsByRailPix": {
+        "type": "object",
+        "properties": {
+          "customLimit": {
+            "type": "number",
+            "format": "double"
+          },
+          "limitMode": {
+            "$ref": "#/components/schemas/VelocityLimitMode"
+          }
+        },
+        "required": [
+          "limitMode"
+        ],
+        "title": "ExternalMerchantResponseVelocitySettingsByRailPix"
+      },
+      "ExternalMerchantResponseVelocitySettingsByRailAch": {
+        "type": "object",
+        "properties": {
+          "customLimit": {
+            "type": "number",
+            "format": "double"
+          },
+          "limitMode": {
+            "$ref": "#/components/schemas/VelocityLimitMode"
+          }
+        },
+        "required": [
+          "limitMode"
+        ],
+        "title": "ExternalMerchantResponseVelocitySettingsByRailAch"
+      },
+      "ExternalMerchantResponseVelocitySettingsByRailCard": {
+        "type": "object",
+        "properties": {
+          "customLimit": {
+            "type": "number",
+            "format": "double"
+          },
+          "limitMode": {
+            "$ref": "#/components/schemas/VelocityLimitMode"
+          }
+        },
+        "required": [
+          "limitMode"
+        ],
+        "title": "ExternalMerchantResponseVelocitySettingsByRailCard"
+      },
+      "ExternalMerchantResponseVelocitySettingsByRail": {
+        "type": "object",
+        "properties": {
+          "venmo": {
+            "$ref": "#/components/schemas/ExternalMerchantResponseVelocitySettingsByRailVenmo"
+          },
+          "paypal": {
+            "$ref": "#/components/schemas/ExternalMerchantResponseVelocitySettingsByRailPaypal"
+          },
+          "wire": {
+            "$ref": "#/components/schemas/ExternalMerchantResponseVelocitySettingsByRailWire"
+          },
+          "iban": {
+            "$ref": "#/components/schemas/ExternalMerchantResponseVelocitySettingsByRailIban"
+          },
+          "pix": {
+            "$ref": "#/components/schemas/ExternalMerchantResponseVelocitySettingsByRailPix"
+          },
+          "ach": {
+            "$ref": "#/components/schemas/ExternalMerchantResponseVelocitySettingsByRailAch"
+          },
+          "card": {
+            "$ref": "#/components/schemas/ExternalMerchantResponseVelocitySettingsByRailCard"
+          }
+        },
+        "title": "ExternalMerchantResponseVelocitySettingsByRail"
+      },
       "ExternalMerchantResponseInterchangeFees": {
         "type": "object",
         "properties": {
@@ -30782,6 +30963,12 @@
           },
           "bankSettlementOptions": {
             "$ref": "#/components/schemas/MerchantBankSettlementOptions"
+          },
+          "velocitySettings": {
+            "$ref": "#/components/schemas/ExternalMerchantResponseVelocitySettings"
+          },
+          "velocitySettingsByRail": {
+            "$ref": "#/components/schemas/ExternalMerchantResponseVelocitySettingsByRail"
           },
           "interchangeFees": {
             "$ref": "#/components/schemas/ExternalMerchantResponseInterchangeFees"
@@ -31563,6 +31750,34 @@
         ],
         "title": "SessionInfo"
       },
+      "CardValidationProvider": {
+        "type": "string",
+        "enum": [
+          "shift4",
+          "evervault"
+        ],
+        "title": "CardValidationProvider"
+      },
+      "ICardValidation": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/CardNameMatchResult"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/CardValidationProvider"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "result",
+          "checkedAt"
+        ],
+        "title": "ICardValidation"
+      },
       "NameMatchFailedCheck": {
         "type": "string",
         "enum": [
@@ -32187,6 +32402,9 @@
       "IPaymentCardInfo": {
         "type": "object",
         "properties": {
+          "cardValidation": {
+            "$ref": "#/components/schemas/ICardValidation"
+          },
           "nameMatchFailedCheck": {
             "$ref": "#/components/schemas/NameMatchFailedCheck"
           },
@@ -32228,6 +32446,9 @@
           },
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
+          },
+          "nameCheckSaveSlow": {
+            "type": "boolean"
           },
           "declinedBeforeNetwork": {
             "type": "boolean",
@@ -33364,13 +33585,6 @@
         ],
         "title": "Blockchain.ARBITRUM"
       },
-      "Blockchain.MONAD": {
-        "type": "string",
-        "enum": [
-          "monad"
-        ],
-        "title": "Blockchain.MONAD"
-      },
       "Blockchain.TEMPO": {
         "type": "string",
         "enum": [
@@ -33394,9 +33608,6 @@
           },
           {
             "$ref": "#/components/schemas/Blockchain.ARBITRUM"
-          },
-          {
-            "$ref": "#/components/schemas/Blockchain.MONAD"
           },
           {
             "$ref": "#/components/schemas/Blockchain.TEMPO"
@@ -34292,6 +34503,9 @@
       "IPaymentStringCardInfo": {
         "type": "object",
         "properties": {
+          "cardValidation": {
+            "$ref": "#/components/schemas/ICardValidation"
+          },
           "nameMatchFailedCheck": {
             "$ref": "#/components/schemas/NameMatchFailedCheck"
           },
@@ -34333,6 +34547,9 @@
           },
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
+          },
+          "nameCheckSaveSlow": {
+            "type": "boolean"
           },
           "declinedBeforeNetwork": {
             "type": "boolean",
@@ -37408,6 +37625,23 @@
         ],
         "title": "PaymentListResponseCardInfoSecureTransactionItems"
       },
+      "PaymentListResponseCardInfoCardValidation": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "result": {
+            "$ref": "#/components/schemas/CardNameMatchResult"
+          }
+        },
+        "required": [
+          "checkedAt",
+          "result"
+        ],
+        "title": "PaymentListResponseCardInfoCardValidation"
+      },
       "PaymentListResponseCardInfoFraudReport": {
         "type": "object",
         "properties": {
@@ -37842,6 +38076,9 @@
               "$ref": "#/components/schemas/PaymentListResponseCardInfoSecureTransactionItems"
             }
           },
+          "cardValidation": {
+            "$ref": "#/components/schemas/PaymentListResponseCardInfoCardValidation"
+          },
           "nameMatchFailedCheck": {
             "$ref": "#/components/schemas/NameMatchFailedCheck"
           },
@@ -37876,6 +38113,9 @@
           },
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
+          },
+          "nameCheckSaveSlow": {
+            "type": "boolean"
           },
           "merchantAdviceCode": {
             "type": "string"
@@ -38910,6 +39150,23 @@
         ],
         "title": "SubjectPaymentResponseUserLocation"
       },
+      "SubjectPaymentResponseCardInfoCardValidation": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "result": {
+            "$ref": "#/components/schemas/CardNameMatchResult"
+          }
+        },
+        "required": [
+          "checkedAt",
+          "result"
+        ],
+        "title": "SubjectPaymentResponseCardInfoCardValidation"
+      },
       "SubjectPaymentResponseCardInfoFraudReport": {
         "type": "object",
         "properties": {
@@ -39338,6 +39595,9 @@
       "SubjectPaymentResponseCardInfo": {
         "type": "object",
         "properties": {
+          "cardValidation": {
+            "$ref": "#/components/schemas/SubjectPaymentResponseCardInfoCardValidation"
+          },
           "nameMatchFailedCheck": {
             "$ref": "#/components/schemas/NameMatchFailedCheck"
           },
@@ -39372,6 +39632,9 @@
           },
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
+          },
+          "nameCheckSaveSlow": {
+            "type": "boolean"
           },
           "merchantAdviceCode": {
             "type": "string"
@@ -42139,6 +42402,23 @@
         ],
         "title": "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCustomer"
       },
+      "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfoCardValidation": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "result": {
+            "$ref": "#/components/schemas/CardNameMatchResult"
+          }
+        },
+        "required": [
+          "checkedAt",
+          "result"
+        ],
+        "title": "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfoCardValidation"
+      },
       "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfoFraudReport": {
         "type": "object",
         "properties": {
@@ -42567,6 +42847,9 @@
       "PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfo": {
         "type": "object",
         "properties": {
+          "cardValidation": {
+            "$ref": "#/components/schemas/PickPaymentResponseExcludeKeyofPaymentResponseMerchantCardInfoCardValidation"
+          },
           "nameMatchFailedCheck": {
             "$ref": "#/components/schemas/NameMatchFailedCheck"
           },
@@ -42601,6 +42884,9 @@
           },
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
+          },
+          "nameCheckSaveSlow": {
+            "type": "boolean"
           },
           "merchantAdviceCode": {
             "type": "string"
@@ -46539,6 +46825,23 @@
         ],
         "title": "PaymentWithEnhancedResponseUserLocation"
       },
+      "PaymentWithEnhancedResponseCardInfoCardValidation": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "result": {
+            "$ref": "#/components/schemas/CardNameMatchResult"
+          }
+        },
+        "required": [
+          "checkedAt",
+          "result"
+        ],
+        "title": "PaymentWithEnhancedResponseCardInfoCardValidation"
+      },
       "PaymentWithEnhancedResponseCardInfoFraudReport": {
         "type": "object",
         "properties": {
@@ -46967,6 +47270,9 @@
       "PaymentWithEnhancedResponseCardInfo": {
         "type": "object",
         "properties": {
+          "cardValidation": {
+            "$ref": "#/components/schemas/PaymentWithEnhancedResponseCardInfoCardValidation"
+          },
           "nameMatchFailedCheck": {
             "$ref": "#/components/schemas/NameMatchFailedCheck"
           },
@@ -47001,6 +47307,9 @@
           },
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
+          },
+          "nameCheckSaveSlow": {
+            "type": "boolean"
           },
           "merchantAdviceCode": {
             "type": "string"
@@ -55212,12 +55521,6 @@
           "arbitrum": {
             "type": "string"
           },
-          "stellar": {
-            "type": "string"
-          },
-          "monad": {
-            "type": "string"
-          },
           "tempo": {
             "type": "string"
           },
@@ -55634,6 +55937,15 @@
               "$ref": "#/components/schemas/CardNameMatchResult"
             },
             "description": "ANI/MAV results that block push to card. Unset blocks only NoMatch; Match never blocks."
+          },
+          "requireCheckoutAniCheck": {
+            "type": "boolean"
+          },
+          "aniCheckoutBlockedResults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardNameMatchResult"
+            }
           },
           "allowCreditForPushToCard": {
             "type": "boolean",
@@ -56357,6 +56669,9 @@
       "IPaymentMongooseTypesObjectIdCardInfo": {
         "type": "object",
         "properties": {
+          "cardValidation": {
+            "$ref": "#/components/schemas/ICardValidation"
+          },
           "nameMatchFailedCheck": {
             "$ref": "#/components/schemas/NameMatchFailedCheck"
           },
@@ -56398,6 +56713,9 @@
           },
           "storedTransactionType": {
             "$ref": "#/components/schemas/StoredCardTransactionType"
+          },
+          "nameCheckSaveSlow": {
+            "type": "boolean"
           },
           "declinedBeforeNetwork": {
             "type": "boolean",
